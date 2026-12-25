@@ -111,12 +111,12 @@ function study({runs}) {
 }
 
 function runlog(s) {
-  if(!s.monitor || !s.builds)return put('#runlog',gap)
+  if(!s.monitor && !s.builds)return put('#runlog',gap)
   const triggers = {watchdog:'Backup',schedule:'Regular schedule',manual:'Manual',push:'Code push'}
-  put('#runlog',`<h3>Did the pattern last?</h3><p>Seven days ending ${time(s.monitor.until)}. A start can reuse results, so the number of starts alone can’t tell us how many pages were checked.</p>
-    <div class="controls"><label for="stream">Show starts for</label><select id="stream"><option value="monitor">Tool checks</option><option value="builds">Site builds</option></select></div><div id="starts"></div>${stamp(s,'monitor','builds')}`)
+  put('#runlog',`<h3>Did the pattern last?</h3><p>A start can reuse results, so the number of starts alone can’t tell us how many pages were checked.</p>
+    <div class="controls"><label for="stream">Show starts for</label><select id="stream">${s.monitor?'<option value="monitor">Tool checks</option>':''}${s.builds?'<option value="builds">Site builds</option>':''}</select></div><div id="starts"></div>${stamp(s,'monitor','builds')}`)
   on('#stream',()=>{
-    const {runs}=s[$('#stream').value]
+    const {runs,until}=s[$('#stream').value]
     const slots=Array(24).fill(0)
     const backup=slots.slice()
     for(const run of runs){
@@ -125,7 +125,7 @@ function runlog(s) {
       if(run.trigger==='watchdog')backup[h]++
     }
     const peak=Math.max(1,...slots)
-    put('#starts',stats([['Total starts',runs.length],['From backup',backup.reduce((a,b)=>a+b,0)],['On schedule',runs.filter(r=>r.trigger==='schedule').length]])+
+    put('#starts',`<p>Seven days ending ${time(until)}.</p>`+stats([['Total starts',runs.length],['From backup',backup.reduce((a,b)=>a+b,0)],['On schedule',runs.filter(r=>r.trigger==='schedule').length]])+
       `<p class="note">Each bar groups one hour of the UTC day across the week. Select a bar to see recent runs. Gold shows the backup timer.</p>
       <div class="hist">${slots.map((n,h)=>`<button data-hour="${h}" aria-label="${h} UTC · ${n} starts"><i style="height:${n/peak*100}%"><i style="height:${n?100*backup[h]/n:0}%"></i></i></button>`).join('')}</div>
       <div class="labels"><span>00</span><span>06</span><span>12</span><span>18</span><span>23 UTC</span></div>
@@ -191,7 +191,7 @@ function robots(s) {
     put('#bot-stats',stats([['Requests by published names',d.requests],['Of those, our checks',d.ownRequests],['Data returned',mb(d.bytes)]])+
       `<p>${d.partial?'Partial day. ':''}${d.sampled?'Includes sampled estimates. ':''}Only released groups are included. A dash means a figure was withheld or unavailable.</p>`+
       (d.requests && d.ownRequests!=null?bar('Our share of published named requests',num(d.ownRequests*100/d.requests)+'%',d.ownRequests*100/d.requests):'')+
-      stats([['Missing pages',d.missing],['Large replies',d.large],['Names',d.families]]))
+      stats([['404 responses',d.missing],['Watched file requests',d.large],['Names',d.families]]))
   })
 }
 
@@ -207,7 +207,8 @@ function network(s) {
     <p id="scale"></p><div class="plot" id="plot"></div><div class="labels"><span>${hours[0].at.slice(0,10)}</span><span>${hours.at(-1).at.slice(0,10)}</span></div>
     <label class="note" for="when">Slide to compare an hour across countries</label><input type="range" id="when" min="0" max="${hours.length-1}" value="0">
     <div id="reading" role="status"></div><div class="controls"><button id="quiet">Find the low</button><button id="busy">Find the high</button></div>
-    <p class="note">All times are UTC. A low point can be ordinary overnight activity. Gaps are missing readings.${s.network.outages==null?'':` The separate Canadian outage feed carried ${num(s.network.outages)} annotations over 30 days.`}</p>${stamp(s,'network')}`)
+    <div id="same-hour"></div>
+    <p class="note">The chart uses UTC. A low point can be ordinary overnight activity. Gaps are missing readings.${s.network.outages==null?'':` The separate Canadian outage feed carried ${num(s.network.outages)} annotations over 30 days.`}</p>${stamp(s,'network')}`)
   const slider=$('#when')
   const w=Math.max(1,hours.length-1)
   function plot() {
@@ -222,6 +223,8 @@ function network(s) {
       return (connected?'L':'M')+(i/w*800).toFixed(2)+' '+(104-v)
     }).join('')
     put('#plot',`<svg viewBox="0 0 800 108" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4H800M0 54H800M0 104H800" stroke="#b8cbd2" stroke-dasharray="4 5"/><path d="${path}" stroke="#204ab8" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-width="2.5" fill="none"/><path id="cursor" stroke="#b3442c" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`)
+    const clocks=[['Vancouver','America/Vancouver'],['Toronto','America/Toronto'],['Halifax','America/Halifax'],['London','Europe/London']]
+      .map(([name,zone])=>[name,new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'})])
     function read() {
       const i=+slider.value, hour=hours[i]
       $('#cursor').setAttribute('d',`M${i/w*800} 0v108`)
@@ -230,6 +233,16 @@ function network(s) {
         const n=hour[c.country]?.[key]
         return [labels[c.country],n==null?'—':num(n)+(key==='ipv6'?'%':' / 100')]
       })))
+      const previous=hours.filter(h=>h.at.slice(11,13)===hour.at.slice(11,13))
+      const stamp=new Date(hour.at)
+      const local=clocks.map(([name,clock])=>`<span><b>${name}</b>${esc(clock.format(stamp))}</span>`).join('')
+      const compare=previous.map(h=>{
+        const val=h[country]?.[key]
+        return `<div class="hour-row ${h===hour?'selected':''}"><b>${esc(h.at.slice(5,10))}</b><span><i style="width:${val??0}%"></i></span><b>${val==null?'—':num(val)+(key==='ipv6'?'%':'')}</b></div>`
+      }).join('')
+      put('#same-hour',`<div class="clocks">${local}</div><h3>The same hour each day</h3>
+        <p>${labels[country]} · ${hour.at.slice(11,16)} UTC · ${key==='traffic'?'Traffic relative to peak':'IPv6 share'}</p>${compare}
+        ${s.day==='2026-12-25'?'<p class="answer"><b>Did Christmas stand out?</b> All three countries reached their lowest recorded traffic on Christmas morning in this seven-day sample. Compare Canada at 10:00 UTC with the previous Sunday. The two readings were less than half a point apart. A single week can’t establish a holiday effect.</p>':'<p><a href="?day=2026-12-25#network">Revisit Christmas morning in three countries →</a></p>'}`)
     }
     slider.oninput=read
     $('#plot').onclick=e=>{
@@ -254,6 +267,7 @@ function changes(s) {
       `<p>${catalog.prior?'Compared with '+time(catalog.prior)+'.':'This is the first catalogue capture.'} A date or summary can change when the data is refreshed. These checks compare published metadata. They can’t establish that an underlying record changed.</p>
       <div class="controls"><label>Find a tool <input id="query" type="search" placeholder="Try Care Compass"></label><label>Show <select id="filter">
       <option value="all">All tools</option><option value="changed">Any change</option><option value="date">New date</option><option value="metadata">Summary changed</option><option value="added">Added</option><option value="removed">Removed</option></select></label></div>
+      <p class="note">Follow a tool name to see its current update record and open the tool or its installation guide.</p>
       <p id="found" role="status"></p><div id="matches"></div><button id="more">Show 10 more</button>${stamp(s,'catalogue')}`)
     let limit=10
     function search() {
@@ -262,8 +276,8 @@ function changes(s) {
       const kind={date:'Date changed',metadata:'Summary changed',added:'Added',removed:'Removed'}
       put('#matches',tools.slice(0,limit).map(t=>{
         const c=t.change
-        const label=c?.kind==='removed'?esc(t.title):`<a href="/${encodeURIComponent(t.id)}/">${esc(t.title)}</a>`
-        return `<div class="pair"><b>${label}</b><span>${c?kind[c.kind]+' · ':''}${c?.kind==='date' && c.prior?esc(c.prior)+' → ':''}${esc(t.date||c?.prior||'No date')}</span></div>`
+        const label=c?.kind==='removed'?esc(t.title):`<a href="/updates/#${encodeURIComponent(t.id)}">${esc(t.title)}</a>`
+        return `<div class="pair"><b>${label}</b><span>${c?kind[c.kind]+' · ':''}${c?.kind==='date' && c.prior?esc(c.prior)+' → ':''}${esc((c?.kind==='removed'?c.prior:t.date)||'No date')}</span></div>`
       }).join(''))
       $('#more').hidden=limit>=tools.length
     }
@@ -281,6 +295,7 @@ function archive(s,days,base,file) {
   const pins=days.slice(-14)
   put('#records',`<div class="controls"><label for="rewind">Snapshot</label><select id="rewind"></select><a class="go" href="${file}" download>Save JSON ↓</a></div>
     <p>Captured ${time(s.checked)} · ${s.partial?'Some sources unavailable':'All sources responded'} · <a href="?day=${s.day}#archive">Link to this date</a></p>
+    <h3>Two Christmas mysteries</h3><p><a href="?day=2026-12-25#network">Did three countries go quiet at once?</a><br><a href="?day=2026-12-25#checks">Who ran 6,851 page checks?</a></p>
     <h3>Where did it come from?</h3>
     ${Object.entries(names).map(([key,name])=>`<div class="pair"><a href="${allowed(s.sources[key].url)}">${name}</a><span>${esc(s.sources[key].status)} · ${time(s.sources[key].checked)}</span></div>`).join('')}
     <h3>${days.length===1?'Opening record':'Recent snapshots'}</h3>

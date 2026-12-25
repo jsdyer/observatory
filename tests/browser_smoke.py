@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import json
 import shutil
 import tempfile
 import os
@@ -52,6 +53,9 @@ def check(page, url, screenshots, width, live=False):
     loc('#job').select_option(index=1)
     expect(loc('#job-chart')).to_contain_text('names')
     chapter('#network')
+    expect(loc('#same-hour')).to_contain_text('Halifax')
+    expect(loc('#same-hour')).to_contain_text('Did Christmas stand out?')
+    expect(loc('.hour-row')).to_have_count(7)
     loc('#busy').click()
     loc('#country').select_option('GB')
     loc('#measure').select_option('ipv6')
@@ -69,6 +73,9 @@ def check(page, url, screenshots, width, live=False):
     chapter('#changes')
     loc('#query').fill('Care Compass')
     expect(loc('#matches')).to_contain_text('Care Compass')
+    expect(loc('#matches a')).to_have_attribute('href', '/updates/#carecompass')
+    loc('#query').fill('switchboard')
+    expect(loc('#matches a')).to_have_attribute('href', '/updates/#switchboard')
     loc('#query').fill('<img onerror=1>')
     expect(loc('#found')).to_contain_text('No matching tools')
     chapter('#archive')
@@ -78,6 +85,23 @@ def check(page, url, screenshots, width, live=False):
     expect(loc('#changes')).to_be_visible()
     assert not errors,errors
     if live: return
+    # Exercise a future feed without manufacturing any published measurements.
+    partial=json.loads((ROOT/'web/data/latest.json').read_text())
+    partial['partial']=True
+    partial.pop('monitor')
+    partial['sources']['monitor'].update(status='missing',checked=None)
+    partial['robots']['days']=[dict(day='2026-12-25',requests=120,bytes=1400000,ownRequests=60,
+        missing=None,large=40,families=3,partial=True,sampled=True)]
+    pattern='**/radarscope/data/observatory/archive/*.json'
+    page.route(pattern,lambda r:r.fulfill(json=partial))
+    page.goto(url+'#robots')
+    page.reload()
+    expect(loc('#bot-stats')).to_contain_text('50%')
+    expect(loc('#bot-stats')).to_contain_text('Watched file requests')
+    expect(loc('#notice')).to_contain_text('missing')
+    expect(loc('#stream')).to_have_value('builds')
+    expect(loc('#starts')).to_contain_text('Seven days ending')
+    page.unroute(pattern)
     page.route('**/radarscope/data/**',lambda r:r.abort())
     page.goto(url+'?day=2026-01-55#delivery')
     expect(loc('#notice')).to_contain_text('bundled')
