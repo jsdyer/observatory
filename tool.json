@@ -1,7 +1,7 @@
 {
   "id": "observatory",
   "title": "CoolCode Observatory",
-  "description": "See how a website works. Trace a missing page, race the backup scheduler and find out how much data a web check actually moves.",
+  "description": "See how a website works. Trace a missing page, replay a busy day of checks and find out how much data a web check actually moves.",
   "category": "liminal-tools",
   "tags": [
     "observatory",
@@ -27,6 +27,7 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
+    "cadence": "Daily",
     "detail": "Daily public CoolCode checks, GitHub Actions, Robot Watch and Cloudflare Radar. Interactive examples run locally."
   }
 }

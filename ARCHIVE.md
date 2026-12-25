@@ -1,0 +1,50 @@
+# Observatory field recordings
+
+The [daily index](https://coolcode.ca/radarscope/data/observatory/history.json) lists UTC dates in ascending order. [Latest snapshot](https://coolcode.ca/radarscope/data/observatory/latest.json) contains the measurements and source links. Replace `latest.json` with `archive/YYYY-MM-DD.json` to retrieve one selected day, including [the launch recording](https://coolcode.ca/radarscope/data/observatory/archive/2026-12-25.json). Observatory bundles its launch copy under `web/data/` for fallback. The continuing archive lives in Radar Scope.
+
+## How to read the evidence
+
+Each capture has a UTC `day`, `checked` collection time, `version`, `partial` flag and a `sources` entry per section. A source's own observation time takes precedence when available. An `ok` reading means the collector received and validated a published result. That result can itself describe an earlier period. A `retained` reading keeps the prior successful values and time after a failure. A `missing` reading has no usable baseline. The index leaves affected fields null. A skipped day has no row. Treat nulls as unknown and zeroes as measured zeroes.
+
+| Section | Measurement and limitations |
+| --- | --- |
+| `monitor`, `builds` | GitHub Actions runs created on the public catalogue's main branch in the trailing seven days. Run IDs allow deduplication across overlapping snapshots. The service monitor aims for minute 37 of each UTC hour. Pushes and manual dispatches also start runs. A dispatch from the watchdog app is marked separately. Other dispatches may be human or automated. Duration is elapsed time from reported run start to final update, including waits. A failed or cancelled build does not establish a public outage. |
+| `transfer` | Successful metadata documents parsed in a monitor pass, with compressed or uncompressed body bytes as received and decoded bytes. Excludes headers, failed downloads, HTML and browser checks. History reflects the monitor's own retained observations. Integrity counts describe checked tools and tools with at least one issue. Workflow freshness and page delivery are independent evidence. |
+| `services` | Latest published test names, elapsed milliseconds and outcomes. Results concern the configured examples. Detail text and addresses are dropped. |
+| `catalogue` | Counts and latest date labels from public tool probes. The first comparison uses the most recent catalogue commit before that UTC day when available. Further changes compare with the previous good capture. Each short fingerprint covers reported labels, values and counts in stable order. These signals can change without an underlying dataset changing. Tools without usable probes have no fingerprint. |
+| `cache` | Two public datasets get a HEAD request each, followed by conditional HEAD when an ETag is available. A 304 means the supplied validator still matched. The archive keeps a short digest of the validator, response status, age, cache mode and advertised max-age in seconds. This samples one location and can warm an edge cache. No file body is downloaded by this probe. |
+| `radar` | Counts of listed bot names, categories and patterns in the Radar Scope directory. First observation establishes a baseline. Adds, changes to existing records and removals use the directory's own daily timestamps. A listing alone cannot verify traffic. |
+| `network` | Hourly Cloudflare Radar HTTP traffic scaled to each country's own seven-day maximum, and hourly IPv6 percentages. Compare shapes within each window. Each country and window uses a different denominator. Outages count Canadian annotations over 30 days when coverage is complete. Source and attribution are [Cloudflare Radar](https://radar.cloudflare.com/) via [Radar Scope](https://coolcode.ca/radarscope/) under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Changes include UTC alignment, rescaling, rounding and summaries. |
+| `robots` | Up to 90 released days per snapshot from [Robot Watch](https://coolcode.ca/robotwatch/), subject to the upstream hold and suppression rules. Request totals sum published name groups, including CoolCode checks when available. Missing-page and large-request totals stay null if a component is withheld. Verification categories, response groups and firewall events have separate coverage and sampling. Never add them to the name totals. A name can be imitated. |
+
+Robot Watch's first eligible day is December 25, 2026. A closed day waits another 24 hours, then must reach the public feed before the next successful Observatory capture. The launch archive records the resulting empty series explicitly. Future snapshots also save counts for the released check jobs, verification categories, response types and firewall groups. Only known labels are retained. Nonzero groups under ten are rejected.
+
+## Daily collection and retention
+
+Radar Scope's existing Pages job runs at a scheduled 09:37 UTC, on manual dispatch and on pushes. A reviewed local copy of this collector runs in an isolated Python process with only PATH in its environment, a 150-second deadline, no account credentials and no external packages. It reads Radar Scope's public data files directly on that runner, public GitHub API responses and CoolCode's published Robot Watch feed. The configured HEAD requests use the CoolCode checks name. There is no additional Worker, per-visitor event or D1 write. The archive stores no raw visitor log, IP address, user-agent string, query, referrer, authentication header or response identifier.
+
+The first successful capture for a UTC date writes a full snapshot and updates both index files. A retry on a partial day only repairs missing or retained sections. A complete day short-circuits later runs. Earlier days remain available indefinitely with no scheduled pruning. All-source failure leaves the previous capture intact. The enclosing Radar Scope job must still complete the normal build, checks, archive commit and deployment. Check the published dates and [workflow history](https://github.com/jsdyer/radarscope/actions/workflows/pages.yml) after any gap.
+
+The collector refuses redirects, bounds each wire and decoded input to 12 MB, limits simultaneous reads to three, and validates workflow pagination up to 1,000 runs per workflow. The initial JSON snapshot is roughly 180 kB before transfer compression. A year's daily files of that size would occupy about 66 MB. Load the small index first, then the selected day. Monitor growth as further series arrive.
+
+## Maintenance
+
+Use Python 3.12 and the standard library. To collect independently in a scratch directory and verify the archive boundary, run from the Observatory checkout.
+
+```sh
+python3 -m unittest discover -s tests -p test_collect.py -v
+python3 scripts/collect.py --output "$(mktemp -d)"
+```
+
+With sibling Observatory and Radar Scope checkouts, review and sync both files together. Keep the historical data directories untouched. The scheduled job never executes remotely fetched code.
+
+```sh
+cp scripts/collect.py scripts/sources.json ../radarscope/scripts/observatory/
+cd ../radarscope
+python3 -m unittest discover -s tests -v
+node --test tests/*.test.mjs
+python3 scripts/build.py
+python3 tests/browser_smoke.py
+```
+
+The embedded command uses `--radar-input data --output data/observatory` from the Radar Scope checkout. After publishing, compare the UTC timestamps in the public daily index and latest file. Add new fields only from reviewed public aggregates with bounds, coverage notes, null handling and offline tests. Preserve the meaning of earlier versions.

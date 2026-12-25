@@ -1,40 +1,140 @@
 <!doctype html>
-<html lang="en-CA" data-theme="forest">
+<html lang="en-CA" data-theme="cobalt">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="{{DESCRIPTION}}">
-  <title>{{TITLE}} · CoolCode</title>
+  <meta name="theme-color" content="#0c213b">
+  <title>Explore web robots, data transfers and website monitoring · CoolCode</title>
+  <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./reading.css">
   <script type="module" src="./app.mjs"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
-  <a class="skip" href="#main">Skip to content</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a></header>
-  <main id="main">
-    <h1>{{TITLE}}</h1>
-    <p class="intro">{{DESCRIPTION}}</p>
-    {{COMMITMENTS}}
-    <section aria-labelledby="example-title">
-      <h2 id="example-title">Remove duplicate lines</h2>
-      <p>Edit the city names or paste your own list, one item per line. The first copy of each line keeps its place.</p>
-      <p id="status" role="status" aria-live="polite">3 unique lines. 1 duplicate removed.</p>
-      <div class="panels">
-        <div><label for="input">Original lines</label><textarea id="input" rows="5" maxlength="100000" spellcheck="false" placeholder="Paste one item per line">Halifax
-Langley
-Halifax
-Vancouver</textarea></div>
-        <div><label for="output">Cleaned lines</label><textarea id="output" rows="5" readonly spellcheck="false">Halifax
-Langley
-Vancouver</textarea></div>
+  <a class="skip" href="#main">Skip to experiments</a>
+  <div class="night">
+    <header class="wrap">
+      <a class="brand" href="https://coolcode.ca/"><span aria-hidden="true">←</span> CoolCode.ca</a>
+      <nav aria-label="About this project">
+        <a href="#archive">Field log</a><a href="/robotwatch/">Robot Watch</a><a href="{{SOURCE_URL}}">Source</a>
+      </nav>
+    </header>
+    <div class="hero wrap">
+      <div class="eyebrow"><i></i> Inside a working website</div>
+      <h1>{{TITLE}}</h1>
+      <p class="intro">What happens when nobody’s looking? Follow a lost robot, replay a busy day or see the internet wake up.</p>
+      <div class="launch"><a class="go" href="#detective">Solve a mystery <span>↓</span></a><button type="button" id="surprise">Surprise me <span aria-hidden="true">→</span></button></div>
+    </div>
+  </div>
+  <main id="main" class="wrap">
+    <div class="strip">
+      <div><span class="eyebrow">Observing</span> <b>coolcode.ca</b></div>
+      <div><label for="day">Field log <span>· UTC</span></label> <select id="day" disabled><option>Loading…</option></select> <a id="snapshot" href="#archive">Sources</a></div>
+    </div>
+    <div id="notice" role="status"></div>
+    <div class="desk">
+      <nav aria-label="Experiments" id="menu">
+        <h2 class="eyebrow">Explore</h2>
+        <a href="#detective"><span>01</span>The missing folder</a>
+        <a href="#checks"><span>02</span>Checking ourselves</a>
+        <a href="#delivery"><span>03</span>Inside a download</a>
+        <a href="#robots"><span>04</span>Roll call for robots</a>
+        <a href="#network"><span>05</span>Internet after dark</a>
+        <a href="#database"><span>06</span>The database bill</a>
+        <a href="#attention"><span>07</span>Reading minds</a>
+        <a href="#changes"><span>08</span>What changed?</a>
+        <a href="#archive"><span>09</span>Field log</a>
+      </nav>
+      <div id="bench">
+        <div class="smallNav"><label class="eyebrow" for="chapter">Explore</label><select id="chapter"></select></div>
+        <section id="detective">
+          <div class="eyebrow">01 /  404 detective ·  Local experiment</div>
+          <h2>How does a robot get lost?</h2>
+          <p class="lead">A lake has a perfectly good page. A crawler follows a link and lands one folder away. See if you can fix the address by changing a single character.</p>
+          <div class="panel">
+            <div class="controls"><label for="example">Pick a trail</label><select id="example"><option>Lake Profiles</option><option>Planet Papers</option></select></div>
+            <div class="routes">
+              <p>Start on <code id="base">/lakeprofiles/stocking</code></p>
+              <p>Follow <code id="relative">./10515e06e56ed009/</code></p>
+              <p>Land on <code id="resolved">/lakeprofiles/10515e06e56ed009/</code></p>
+            </div>
+            <div class="controls"><button id="slash" type="button">Add the last slash</button> <b id="outcome" role="status"></b></div>
+          </div>
+          <p id="why"></p>
+          <p class="note">This uses your browser’s address rules and sends no test requests. A server can redirect to restore a slash. A missing page alone can’t tell us which link a crawler used or what it intended.</p>
+          <p><a id="target" href="/lakeprofiles/stocking/10515e06e56ed009/">Visit the real page</a> · <a href="#robots">See what crawlers request →</a></p>
+        </section>
+        <section id="checks" hidden>
+          <div class="eyebrow">02 /  Christmas Day 2026 ·  Case file</div>
+          <h2>Why did we visit ourselves so often?</h2>
+          <p class="lead">CoolCode checks that its tools still work. A backup timer also starts the job when the regular one appears late. On Christmas Day the backup got quite a workout.</p>
+          <div id="case"></div>
+          <div id="runlog"></div>
+          <p><a href="/robotwatch/#check-study">Read the Robot Watch investigation</a></p>
+        </section>
+        <section id="delivery" hidden>
+          <div class="eyebrow">03 /  Transfer lab ·  Measured + modelled</div>
+          <h2>How big is a download?</h2>
+          <p class="lead">Read the shipping label twice. Files can grow several times over when the browser unpacks them. Try repeating a real CoolCode data check.</p>
+          <div id="weight"></div><div id="headers"></div>
+        </section>
+        <section id="robots" hidden>
+          <div class="eyebrow">04 /  Crawler records ·  Published observations</div>
+          <h2>Who showed up without a browser?</h2>
+          <p class="lead">A robot can request thousands of files without ever running the page counter. Some requests carry a name. Some names are borrowed. Start by separating the guest list from the arrivals.</p>
+          <div id="bots"></div>
+          <p><a href="/robotwatch/#field-guide">Explore robot names</a> · <a href="/robotwatch/#downloads">Browse the request records</a></p>
+        </section>
+        <section id="network" hidden>
+          <div class="eyebrow">05 /  Network rhythms ·  Cloudflare Radar</div>
+          <h2>When does the internet go quiet?</h2>
+          <p class="lead">Follow a week of activity across three countries. Pick an hour and see who’s winding down just as someone else wakes up.</p>
+          <div id="rhythm"></div>
+          <p class="note">These readings describe the wider internet Cloudflare sees in each country. CoolCode visitors are a separate population. Adapted from <a href="https://radar.cloudflare.com/">Cloudflare Radar</a> under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> via <a href="/radarscope/">Radar Scope</a>.</p>
+        </section>
+        <section id="database" hidden>
+          <div class="eyebrow">06 /  Database lab ·  Simulation</div>
+          <h2>How can one visit write five rows?</h2>
+          <p class="lead">Imagine logging a visit, updating a daily total and keeping a few indexes to make searches faster. A database counts the work behind each of those choices.</p>
+          <div class="panel">
+            <div class="control"><label for="visits">Opens per day</label> <output for="visits" id="visit-count"></output><input id="visits" type="range" min="100" max="50000" step="100" value="2000"></div>
+            <div class="controls">
+              <label>Rows changed per open <select id="rows"><option>1</option><option selected>2</option><option>5</option><option>10</option></select></label>
+              <label>Index entries changed <select id="indexes"><option>0</option><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label>
+            </div>
+            <div id="bill" role="status"></div>
+          </div>
+          <p>Think of a book with a subject index. It takes extra work to keep the index current. Later it can save you reading every page to find one entry.</p>
+          <p class="note">This illustration assumes one additional write per changed index entry. Real queries, retries and other jobs can change the total. A Worker request, a database query and a row written each measure different work. No database is touched here. <a href="https://developers.cloudflare.com/d1/platform/pricing/">D1 counting rules</a></p>
+        </section>
+        <section id="attention" hidden>
+          <div class="eyebrow">07 /  Visitor signals ·  Local experiment</div>
+          <h2>Did you really read it?</h2>
+          <p class="lead">Try to reach 100% while missing most of the story. What can a website actually tell from a scroll or a tap?</p>
+          <div id="reader"></div>
+        </section>
+        <section id="changes" hidden>
+          <div class="eyebrow">08 /  Catalogue history ·  Daily observations</div>
+          <h2>What changed while you slept?</h2>
+          <p class="lead">CoolCode keeps hundreds of tools online. Look up a favourite, spot a change in the catalogue or check how the live examples fared.</p>
+          <div id="catalogue"></div><div id="services"></div>
+        </section>
+        <section id="archive" hidden>
+          <div class="eyebrow">09 /  The field log ·  UTC</div>
+          <h2>Rewind the Observatory</h2>
+          <p class="lead">Choose a date to explore the site as we measured it then. Each file keeps its original observation times. Experiments and the Christmas case stay the same.</p>
+          <div id="records"></div>
+          <p class="note">Daily collection runs with Radar Scope. Missing days stay blank. A retained reading is an earlier successful check. Public files contain aggregate measurements and public catalogue records. Individual visits and private system reports stay out of this collection.</p>
+          <p><a href="{{SOURCE_URL}}/blob/main/ARCHIVE.md">How we collect the evidence</a> · <a href="/datadrawer/?view=checks">Data Drawer</a></p>
+        </section>
+        <noscript><p>Enable JavaScript to try the experiments. You can also <a href="./data/latest.json">read the opening snapshot</a> or <a href="/robotwatch/">visit Robot Watch</a>.</p></noscript>
+        <div class="next"><a href="#main">↑ All experiments</a><a id="next" href="#checks">Checking ourselves →</a></div>
       </div>
-      <div class="actions"><button id="sample" type="button">Restore example</button><button id="clear" type="button">Clear</button><button id="copy" type="button" hidden>Copy result</button></div>
-      <noscript><p>This tool needs JavaScript to process your text. The source is available above.</p></noscript>
-    </section>
+    </div>
     <!-- common-use-links -->
-    <aside aria-label="Privacy"><strong>Stays on your device.</strong> The browser processes your text in this tab. Reloading clears it.</aside>
   </main>
-  <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
+  <footer><div class="wrap"><div>Part of <a href="https://coolcode.ca/">CoolCode.ca</a> · {{ISSUE_LINK}}</div>{{COMMITMENTS}}</div></footer>
 </body>
 </html>

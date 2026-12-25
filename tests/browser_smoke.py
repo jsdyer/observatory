@@ -1,16 +1,14 @@
-"""Exercise the built starter at a project subpath in Chromium."""
+"""Test the built app at a project URL, including archive loss and phone sizes."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import shutil
 import tempfile
-import sys
+import os
 import threading
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-from build import build
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -18,76 +16,97 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def check(page, url, screenshots, width, live=False):
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.set_default_timeout(12000)
+    page.goto(url,wait_until='domcontentloaded')
+    loc=page.locator
+    expect(loc('#day')).to_be_enabled()
+    expect(loc('#notice')).to_be_empty()
+    page.screenshot(path=screenshots/f'hero-{width}.png')
+    assert 'stocking' not in loc('#resolved').inner_text()
+    loc('#slash').click()
+    assert 'stocking' in loc('#resolved').inner_text()
+    loc('#example').select_option(index=1)
+    assert loc('#resolved').inner_text()=='/planetpapers/planets/11-com-b/'
+    expect(loc('#replay')).to_contain_text('13 fewer')
+    def chapter(value):
+        page.evaluate('(s)=>location.hash=s',value)
+        expect(loc(value)).to_be_visible()
+        expect(loc('#chapter')).to_have_value(value)
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(width,value)
+    chapter('#checks')
+    loc('#unit').select_option('527')
+    expect(loc('#replay')).to_contain_text('6,851')
+    loc('.ticks button').nth(1).click()
+    expect(loc('#one-run')).to_contain_text('code change')
+    loc('#stream').select_option('builds')
+    loc('[data-hour="8"]').click()
+    expect(loc('#hour')).to_contain_text('08:00')
+    chapter('#delivery')
+    loc('#rounds').press('End')
+    expect(loc('#round-count')).to_contain_text('50 ×')
+    loc('#file').select_option(index=1)
+    chapter('#robots')
+    loc('#job').select_option(index=1)
+    expect(loc('#job-chart')).to_contain_text('names')
+    chapter('#network')
+    loc('#busy').click()
+    loc('#country').select_option('GB')
+    loc('#measure').select_option('ipv6')
+    loc('#quiet').click()
+    expect(loc('#reading')).to_contain_text('Canada')
+    page.screenshot(path=screenshots/f'rhythm-{width}.png')
+    chapter('#database')
+    loc('#visits').press('End')
+    expect(loc('#bill')).to_contain_text('250,000')
+    chapter('#attention')
+    for action in ['start','long','jump']:
+        loc(f'[data-reading-action={action}]').click()
+    expect(loc('.rd-answer')).to_contain_text('never appeared')
+    loc('[data-reading-action=stop]').click()
+    chapter('#changes')
+    loc('#query').fill('Care Compass')
+    expect(loc('#matches')).to_contain_text('Care Compass')
+    loc('#query').fill('<img onerror=1>')
+    expect(loc('#found')).to_contain_text('No matching tools')
+    chapter('#archive')
+    expect(loc('#records')).to_contain_text('Monitor runs')
+    page.goto(url+'?day=2026-12-25#changes')
+    expect(loc('#day')).to_have_value('2026-12-25')
+    expect(loc('#changes')).to_be_visible()
+    assert not errors,errors
+    if live: return
+    page.route('**/radarscope/data/**',lambda r:r.abort())
+    page.goto(url+'?day=2026-01-55#delivery')
+    expect(loc('#notice')).to_contain_text('bundled')
+    expect(loc('#notice')).to_contain_text('unavailable')
+    expect(loc('#size')).to_contain_text('smaller')
+    assert not errors,errors
+
+
 def main():
-    screenshots = ROOT / "browser-checks"
-    screenshots.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory() as temporary:
-        shutil.copytree(ROOT / "dist", Path(temporary) / "example-tool")
-        example = Path(temporary) / "preset-fixture"
-        example.mkdir()
-        shutil.copytree(ROOT / "web", example / "web")
-        shutil.copytree(ROOT / "examples/common-pages", example / "common-pages")
-        for name in ("tool.json", "README.md"):
-            shutil.copyfile(ROOT / name, example / name)
-        build(example)
-        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=temporary))
+    shots=ROOT/'browser-checks'
+    shots.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as temp:
+        shutil.copytree(ROOT/'dist', Path(temp)/'observatory')
+        shutil.copytree(ROOT/'dist/data', Path(temp)/'radarscope/data/observatory')
+        server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=temp))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch()
-                page = browser.new_page(viewport={"width": 1280, "height": 1000})
-                errors = []
-                page.on("pageerror", lambda error: errors.append(str(error)))
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                assert page.locator("#input").input_value() == "Halifax\nLangley\nHalifax\nVancouver"
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                assert "1 duplicate removed" in page.locator("#status").inner_text()
-                page.locator("#input").fill('<img src=x onerror="alert(1)">\n<img src=x onerror="alert(1)">')
-                assert page.locator("#output").input_value() == '<img src=x onerror="alert(1)">'
-                assert page.locator("img").count() == 0
-                page.locator("#clear").click()
-                assert page.locator("#output").input_value() == ""
-                assert "Paste one item per line" in page.locator("#status").inner_text()
-                page.locator("#sample").click()
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                page.screenshot(path=str(screenshots / "desktop.png"), full_page=True)
-                page.set_viewport_size({"width": 390, "height": 844})
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                assert page.locator("#input").bounding_box()["y"] < 844
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
-                page.goto(f"http://127.0.0.1:{server.server_port}/preset-fixture/dist/remove-duplicate-cities/")
-                assert page.locator("#output").input_value() == "Vancouver\nHalifax\nCharlottetown"
-                page.locator("#input").fill("Surrey\nSurrey\nOttawa")
-                assert page.locator("#output").input_value() == "Surrey\nOttawa"
-                page.get_by_role("button", name="Restore example").click()
-                assert page.locator("#output").input_value() == "Vancouver\nHalifax\nCharlottetown"
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                for mode in ("light", "dark"):
-                    page.emulate_media(color_scheme=mode)
-                    for theme in ("forest", "clay", "orchid", "lagoon", "cobalt"):
-                        ratios = page.evaluate("""theme => {
-                          document.documentElement.dataset.theme = theme;
-                          function luminance(rgb) {
-                            const values = rgb.match(/[0-9]+/g).slice(0,3).map(n => n/255)
-                              .map(c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
-                            return .2126*values[0]+.7152*values[1]+.0722*values[2];
-                          }
-                          return [['body','body'],['#status','section'],['#input','#input'],['#sample','#sample']]
-                            .map(([fg,bg]) => {
-                              const a=luminance(getComputedStyle(document.querySelector(fg)).color);
-                              const b=luminance(getComputedStyle(document.querySelector(bg)).backgroundColor);
-                              return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-                            });
-                        }""", theme)
-                        assert min(ratios) >= 4.5, (theme, mode, ratios)
-                assert not errors, errors
+                browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+                for width in [1360,375,320,820]:
+                    page=browser.new_page(viewport={'width':width,'height':940})
+                    check(page,f'http://127.0.0.1:{server.server_port}/observatory/',shots,width)
+                    page.close()
+                    print('All sections passed at',width)
                 browser.close()
-            print("Browser checks passed: project subpath, sample, clear, safe text and mobile layout")
         finally:
             server.shutdown()
+            server.server_close()
 
 
-if __name__ == "__main__":
+if __name__=='__main__':
     main()
