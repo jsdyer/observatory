@@ -1,4 +1,4 @@
-import {trace,replay,receipt,volumes,compareHours,findTools,parseDay} from './model.mjs'
+import {trace,replay,receipt,volumes,compareHours,findTools,parseDay,dailyWindow} from './model.mjs'
 import {mountReading} from './reading.mjs'
 
 const $ = s => document.querySelector(s)
@@ -291,10 +291,44 @@ function changes(s) {
     ${tests.tests.map(t=>`<div class="pair"><span>${esc(t.name)}</span><b>${t.ok?'Passed':'Failed'} · ${num(t.ms)} ms</b></div>`).join('')}</details>${stamp(s,'services')}`)
 }
 
+function timeline(days,through) {
+  const measures={tools:'Tools listed',changes:'Listings changed',body:'Data check · transferred',decoded:'Data check · unpacked',radar:'Robot names listed',flags:'Tools with data flags',monitor:'Checks started · 7 days',watchdog:'Backup starts · 7 days',builds:'Builds started · 7 days'}
+  put('#timeline',`<div class="controls"><label for="metric">Compare snapshots</label><select id="metric">${Object.entries(measures).map(([key,name])=>`<option value="${key}">${name}</option>`).join('')}</select></div><div id="trend"></div>`)
+  on('#metric',()=>{
+    const key=$('#metric').value
+    const points=dailyWindow(days,through,key)
+    const present=points.filter(p=>p.value!=null)
+    const format=['body','decoded'].includes(key)?mb:num
+    const text=p=>p.value==null?(p.captured?'Unavailable':'No capture'):format(p.value)
+    const note=['monitor','watchdog','builds'].includes(key)?' Each count covers the preceding seven days. Neighbouring periods overlap.':''
+    if(points.length===1){
+      put('#trend',`<p class="answer"><b>${text(points[0])}</b> · ${through}<br>This is the first capture. The graph will grow with each day we save.${note}</p>`)
+      return
+    }
+    const max=Math.max(1,...present.map(p=>p.value))
+    put('#trend',`<p class="note">Up to 14 days ending on your selected date. Pick a bar to read the value. A striped column means a missing reading. A dot means zero.${note}</p>
+      <div class="hist daily">${points.map((p,i)=>`<button type="button" class="${p.value==null?'unavailable':p.value===0?'zero':''}" aria-label="${p.day} · ${text(p)}" data-slot="${i}"><i style="height:${(p.value||0)*100/max}%"></i></button>`).join('')}</div>
+      <div class="labels"><span>${points[0].day}</span><span>${through}</span></div>
+      <p id="point" role="status"></p>`)
+    function pick(i){
+      const p=points[i]
+      document.querySelectorAll('.daily button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+      put('#point',`<b>${text(p)}</b> · ${p.captured?`<a href="?day=${p.day}#archive">Open ${p.day}</a>`:p.day}`)
+    }
+    $('.daily').onclick=e=>{
+      const b=e.target.closest('button')
+      if(b)pick(+b.dataset.slot)
+    }
+    pick(points.length-1)
+  })
+}
+
+
 function archive(s,days,base,file) {
-  const pins=days.slice(-14)
+  const pins=days.filter(d=>d.day<=s.day).slice(-14)
   put('#records',`<div class="controls"><label for="rewind">Snapshot</label><select id="rewind"></select><a class="go" href="${file}" download>Save JSON ↓</a></div>
     <p>Captured ${time(s.checked)} · ${s.partial?'Some sources unavailable':'All sources responded'} · <a href="?day=${s.day}#archive">Link to this date</a></p>
+    <div class="panel" id="timeline"></div>
     <h3>Two Christmas mysteries</h3><p><a href="?day=2026-12-25#network">Did three countries go quiet at once?</a><br><a href="?day=2026-12-25#checks">Who ran 6,851 page checks?</a></p>
     <h3>Where did it come from?</h3>
     ${Object.entries(names).map(([key,name])=>`<div class="pair"><a href="${allowed(s.sources[key].url)}">${name}</a><span>${esc(s.sources[key].status)} · ${time(s.sources[key].checked)}</span></div>`).join('')}
@@ -302,6 +336,7 @@ function archive(s,days,base,file) {
     <p>Daily log of the tool count, listing changes and size of the data check. A dash means no measurement.</p>
     ${[...pins].reverse().map(d=>`<div class="pair"><a href="?day=${d.day}#changes">${d.day}</a><span>${num(d.tools)} tools · ${num(d.changes)} changes · ${mb(d.body)}</span></div>`).join('')}
     <p><a href="${base}history.json">Download the daily summaries</a> · <a href="./data/case.json">Christmas replay data</a></p>`)
+  timeline(days,s.day)
   $('#rewind').innerHTML=$('#day').innerHTML
   $('#rewind').value=s.day
   $('#rewind').onchange=()=>changeDate($('#rewind').value)

@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {trace,receipt,replay,volumes,parseDay,findTools,compareHours} from '../web/model.mjs'
+import {dailyWindow,trace,receipt,replay,volumes,parseDay,findTools,compareHours} from '../web/model.mjs'
 const fixture = file=>JSON.parse(readFileSync(new URL('../web/data/'+file+'.json',import.meta.url)))
 const snapshot=fixture('latest')
 
@@ -39,4 +39,11 @@ test('Only real, canonical dates can select an archive',()=>{
   assert.equal(parseDay('2026-12-25'),'2026-12-25')
   for(const d of ['2026-02-29','../archive','2025-3-3','2026-12-25.json',null])assert.equal(parseDay(d),null)
   assert.deepEqual(snapshot,fixture('archive/'+snapshot.day))
+})
+
+test('Daily history stops at the selected date and distinguishes zero, gap and retained source',()=>{
+  const days=[{day:'2026-12-30',changes:0},{day:'2027-01-01',changes:null},{day:'2027-01-02',changes:4}]
+  const points=dailyWindow(days,'2027-01-01','changes')
+  assert.deepEqual(points.map(p=>[p.captured,p.value]),[[true,0],[false,null],[true,null]])
+  assert.equal(dailyWindow(days,'2027-01-02','changes',1)[0].value,4)
 })

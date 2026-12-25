@@ -80,6 +80,8 @@ def check(page, url, screenshots, width, live=False):
     expect(loc('#found')).to_contain_text('No matching tools')
     chapter('#archive')
     expect(loc('#records')).to_contain_text('Monitor runs')
+    loc('#metric').select_option('monitor')
+    expect(loc('#trend')).to_contain_text('seven days')
     page.goto(url+'?day=2026-12-25#changes')
     expect(loc('#day')).to_have_value('2026-12-25')
     expect(loc('#changes')).to_be_visible()
@@ -102,6 +104,19 @@ def check(page, url, screenshots, width, live=False):
     expect(loc('#stream')).to_have_value('builds')
     expect(loc('#starts')).to_contain_text('Seven days ending')
     page.unroute(pattern)
+    series='**/radarscope/data/observatory/history.json'
+    page.route(series,lambda r:r.fulfill(json=dict(days=[
+        dict(day='2026-12-22',tools=537),
+        dict(day='2026-12-24',tools=0),
+        dict(day='2026-12-25',tools=538)])))
+    page.goto(url+'?day=2026-12-25#archive')
+    expect(loc('.daily button')).to_have_count(4)
+    loc('.daily .unavailable').click()
+    expect(loc('#point')).to_contain_text('No capture')
+    loc('.daily button').first.click()
+    expect(loc('#point a')).to_have_attribute('href','?day=2026-12-22#archive')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.unroute(series)
     page.route('**/radarscope/data/**',lambda r:r.abort())
     page.goto(url+'?day=2026-01-55#delivery')
     expect(loc('#notice')).to_contain_text('bundled')

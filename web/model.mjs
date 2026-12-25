@@ -39,3 +39,18 @@ export function parseDay(day) {
   return typeof day==='string' && /^\d{4}-\d\d-\d\d$/.test(day) && Number.isFinite(Date.parse(day))
     && new Date(day).toISOString().slice(0,10)===day ? day : null
 }
+
+export function dailyWindow(days, through, key, length=14) {
+  const byDay=new Map(days.map(d=>[d.day,d]))
+  if(!parseDay(through)||!Number.isInteger(length)||length<1||length>90)throw Error('Invalid date window')
+  const points=[]
+  const end=Date.parse(through)
+  for(let n=length-1;n>=0;n--){
+    const day=new Date(end-n*86400000).toISOString().slice(0,10)
+    if(!days.length || day<days[0].day)continue
+    const snapshot=byDay.get(day)
+    const value=snapshot?.[key]
+    points.push({day, captured:!!snapshot, value:Number.isFinite(value)?value:null})
+  }
+  return points
+}
