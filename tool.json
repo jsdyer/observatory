@@ -1,16 +1,32 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "observatory",
+  "title": "CoolCode Observatory",
+  "description": "See how a website works. Trace a missing page, race the backup scheduler and find out how much data a web check actually moves.",
+  "category": "liminal-tools",
+  "tags": [
+    "observatory",
+    "crawler",
+    "monitoring",
+    "404",
+    "cache",
+    "GitHub Actions",
+    "Cloudflare",
+    "database",
+    "website",
+    "traffic",
+    "network",
+    "D1",
+    "automation",
+    "robots",
+    "data changes"
+  ],
+  "icon": "network",
+  "url": "/observatory/",
+  "source": "https://github.com/jsdyer/observatory",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "mixed",
+    "detail": "Daily public CoolCode checks, GitHub Actions, Robot Watch and Cloudflare Radar. Interactive examples run locally."
   }
 }
