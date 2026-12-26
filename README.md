@@ -5,8 +5,16 @@
 A public field notebook about running CoolCode. Explore the work behind one request, a missing page or a whole catalogue. The examples and the production measurements are deliberately labelled separately.
 
 <!-- coolcode:guide -->
-Did a crawler come back after the site changed? Trace one reported name across UTC days, compare weekly and fixed cards, or see which parts of an airport directory it reached.
+Choose a crawler name and an end date. Trace repeat visits, redirects and feed checks across 14 UTC days. Open a flagged directory to compare its sitemap with the pages reached.
 <!-- /coolcode:guide -->
+
+## Following a crawler over time
+
+[Open Crawler behaviour](https://coolcode.ca/observatory/#behaviour). Choose a name and the last UTC day to chart up to two weeks. Switch between sitemap gaps, return visits, discovery races, page and file formats, redirects and feed checks. Discovery races compare all qualifying first visits through the selected day. A clock starts when the catalogue check first observes a new tool. The original inventory has no launch times. The example is fictional and never enters the archive.
+
+Try a flagged gap, then look at the same name in another directory. A flag needs 100 different successful pages outside the frozen sitemap and none inside. Same-day repeats count extra requests. Overlap with yesterday counts distinct records. A missing observation cannot establish that a crawler stayed away. Cloudflare may sample the traffic, a name can be imitated and the first catalogue check can lag a deployment. A daily feed total may be public while its small hourly counts remain private.
+
+This panel reads the [permanent Robot Watch archive](https://coolcode.ca/robotwatch/data/behaviour.json) on demand. The archive refreshes every six hours after a closed day waits another 24 hours. There is no second collector or separate expiry here. The directory replay link appears only after its approved case is published. Selection changes run locally. A link to [Robot Watch](https://coolcode.ca/robotwatch/#behaviour) can carry your chosen day, crawler and group. The [archive definitions](https://github.com/jsdyer/robotwatch#six-more-questions-about-crawler-behaviour) explain the counts and thresholds. Update both tools’ `web/behaviour-model.mjs`, `web/behaviour.mjs` and tests together when definitions change. Use the normal build and publication steps below.
 
 ## Public measurements
 

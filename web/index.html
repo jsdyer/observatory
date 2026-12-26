@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="./experiments.css">
   <script type="module" src="./app.mjs"></script>
   {{VISIT_COUNTER}}
+<link rel="stylesheet" href="./behaviour.css">
+<script type="module" src="./behaviour.mjs"></script>
 </head>
 <body data-tool-id="{{TOOL_ID}}">
   <a class="skip" href="#main">Skip to experiments</a>
@@ -49,6 +51,7 @@
         <a href="#changes"><span>08</span>What changed?</a>
         <a href="#archive"><span>09</span>Field log</a>
         <a href="#experiments"><span>10</span>Crawler patterns</a>
+        <a href="#behaviour"><span>11</span>Crawler behaviour</a>
       </nav>
       <div id="bench">
         <div class="smallNav"><label class="eyebrow" for="chapter">Explore</label><select id="chapter"></select></div>
@@ -158,8 +161,41 @@
           <div id="study-focus" aria-live="polite"></div>
           <p id="study-hint"></p>
           <p class="note">This chart uses its own dates, independent of the field log. Each window covers up to 14 UTC days. Robot Watch waits at least 24 hours after the day closes. Some requests are sampled, small groups stay private and names can be copied. Even a measured zero can miss a visit.</p>
-          <p><a href="/robotwatch/#experiments">Compare names on one day</a> · <a href="/crawl-study/">Explore the study cards</a> · <a href="/robotwatch/data/studies.json">Study JSON</a></p>
+          <p><a href="#behaviour">Explore six real-world behaviours</a> · <a href="/robotwatch/#experiments">Compare names on one day</a> · <a href="/crawl-study/">Explore the study cards</a> · <a href="/robotwatch/data/studies.json">Study JSON</a></p>
         </section>
+<section id="behaviour" data-mode="history" hidden aria-labelledby="bh-title">
+<div class="eyebrow">11 / Crawler behaviour · Delayed results</div>
+<h2 id="bh-title">Does a crawler keep its habits?</h2>
+<p class="lead">Follow one name for up to 14 days or see which names found a new tool first. The dates here are independent of the field log.</p>
+<div class="bh-shell">
+<div class="bh-night">
+<div id="bh-tabs" role="group" aria-label="Choose a behaviour"></div>
+<h3 id="bh-prompt">Six questions about crawlers</h3>
+<p id="bh-guide">Compare requests for real tools, directory pages and feeds.</p>
+</div>
+<div class="bh-body">
+<p id="bh-case" hidden><a id="bh-case-link">Replay two crawlers across nine directories →</a></p>
+<p id="bh-example-banner" hidden><b>Fictional example</b> · Invented names and counts for January 2000. Public observations stay separate.</p>
+<div id="bh-controls" hidden>
+<label><span id="bh-date-label">Day · UTC</span><select id="bh-day"></select></label>
+<label>Reported name<select id="bh-family"></select></label>
+<label>Directory<select id="bh-directory"></select></label>
+<label>Feed<select id="bh-feed"></select></label>
+<label>New tool<select id="bh-tool"></select></label>
+<label id="bh-flag-box" hidden>Search all days<select id="bh-flag"></select></label>
+</div>
+<p id="bh-status" role="status">Waiting for the public archive.</p>
+<button id="bh-retry" type="button" hidden>Try again</button>
+<button id="bh-example" type="button" hidden>Try a fictional example</button>
+<p id="bh-clock-key" hidden></p>
+<div id="bh-values"></div>
+<button id="bh-more" type="button" hidden>Show more names</button>
+<p id="bh-limits"></p>
+<p class="bh-sub">Robot Watch releases results at least 24 hours after the UTC day closes. Names can be copied. Sampling can miss requests. Small groups stay private. A dash means no public count.</p>
+<p class="bh-sub"><a id="bh-file" href="/robotwatch/data/behaviour.json">Public behaviour archive · JSON</a> · <a href="/robotwatch/#behaviour">Compare names on one day</a></p>
+</div>
+</div>
+</section>
         <noscript><p>Enable JavaScript to try the experiments. You can also <a href="./data/latest.json">read the opening snapshot</a> or <a href="/robotwatch/">visit Robot Watch</a>.</p></noscript>
         <div class="next"><a href="#main">↑ All experiments</a><a id="next" href="#checks">Checking ourselves →</a></div>
       </div>
