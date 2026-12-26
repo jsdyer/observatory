@@ -4,7 +4,10 @@ const files = new Map([
   ['2026-12-25-shapbot', ['2026-12-25','ShapBot','Compare a crawl with a sitemap','sitemap']],
   ['2026-12-26-perplexitybot', ['2026-12-26','PerplexityBot','Follow the links between lakes','boundary']],
   ['2026-12-26-riverbot', ['2026-12-26','RiverBot','Replay the spacing between waves','rhythm']],
-  ['2026-12-26-planet-papers', ['2026-12-26','Planet Papers','Compare two names on the same tool','split']]
+  ['2026-12-26-planet-papers', ['2026-12-26','Planet Papers','Compare two names on the same tool','split']],
+  ['2026-12-26-meta-webindexer', ['2026-12-26','meta-webindexer','Compare busy and quiet minutes with SemrushBot','continuous']],
+  ['2026-12-26-seranking', ['2026-12-26','SERankingBacklinksBot','Zoom in on the gaps between requests','pauses']],
+  ['2026-12-26-baiduspider', ['2026-12-26','Baiduspider','Compare page requests with JSON and scripts','render']]
 ])
 export const patterns = {
   boundary: {
@@ -22,6 +25,18 @@ export const patterns = {
   split: {
     title:'Different routes',
     rule:'In the same 15-minute UTC block, two names each make at least 50 successful requests to tool homepages and records. One sends at least 90% to the homepage. The other sends at most 60% there and reaches at least ten different record pages. We show the busiest qualifying block per pair and tool that day.'
+  },
+  continuous: {
+    title:'Near-continuous activity',
+    rule:'A name appears in at least 720 minutes and at least 99% of the minutes observed over the preceding 24 hours. A minute with one request counts as much as a minute with hundreds.'
+  },
+  pauses: {
+    title:'Paired pauses',
+    rule:'In the preceding 24 hours two gaps last 45 to 120 minutes each and differ by five minutes or less. At least 30 active minutes must appear before, between and after the gaps. The second gap ends on the selected UTC date. Sampling can hide requests during a gap.'
+  },
+  render: {
+    title:'Pages and files',
+    rule:'Baiduspider and Baiduspider-render each make at least 20 requests that UTC day. At least 80% of the first name’s requests target pages and at least 80% of the second’s target JSON or scripts. All response codes count. Requesting a script cannot tell us whether it ran.'
   }
 }
 export const tools = {
@@ -35,6 +50,7 @@ const known = new Set([
   'Common Crawl','DuckDuckGo','GPTBot','Googlebot','Internet Archive','KeenableBot','MirendilBot',
   'OAI-SearchBot','PerplexityBot','RiverBot','SemrushBot','ShapBot'
 ])
+const rhythmNames = new Set([...known,'meta-webindexer','SERankingBacklinksBot','Baiduspider','Baiduspider-render'])
 const DAY=86400000
 const dayOf = time=>new Date(time).toISOString().slice(0,10)
 const integer = (value,min,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(value)&&value>=min&&value<=max
@@ -54,7 +70,19 @@ const key = s=>[s.kind,s.family,s.other,s.tool].join('|')
 function checkSignal(signal) {
   fields(signal,['kind','family','other','tool','volume','metric'])
   const {kind,family,other,tool,volume,metric}=signal
-  need(typeof kind==='string' && Object.hasOwn(patterns,kind) && known.has(family))
+  need(typeof kind==='string' && Object.hasOwn(patterns,kind))
+  if(kind==='continuous'||kind==='pauses') {
+    need(tool===null && other===null && rhythmNames.has(family))
+    if(kind==='continuous') need(integer(metric,720,1440) && integer(volume,720,metric) && volume*100>=metric*99)
+    else need(integer(volume,45,120) && integer(metric,45,120) && Math.abs(volume-metric)<=5)
+    return
+  }
+  if(kind==='render') {
+    need(tool===null && family==='Baiduspider' && other==='Baiduspider-render')
+    need(integer(volume,40) && integer(metric,60,100) && metric%10===0)
+    return
+  }
+  need(known.has(family))
   need(kind==='split'?known.has(other) && family!==other:other===null)
   if(kind==='rhythm') {
     need(tool===null && integer(volume,10,1440) && integer(metric,5,1439))
@@ -147,6 +175,9 @@ export function example() {
     if(i===0||i===7||i===12)add('boundary','Loon','lakeprofiles',510+i,80)
     if(i%5===0)add('sitemap','Kite','flightweather',465+i,90)
     if(i%4===1)add('split','Wren','planetpapers',640+i*10,50,'Kite')
+    if(i%4===2)add('continuous','Swift',null,1440-i,1440)
+    if(i%5===2)add('pauses','Pipit',null,54+i,57+i)
+    if(i%6===2)add('render','Finch',null,320+i*12,70,'Finch-render')
     days.push({day:'2000-01-'+String(i+1).padStart(2,'0'),sampled:i===9,partial:i===0,signals})
   }
   return days

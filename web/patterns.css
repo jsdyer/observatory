@@ -18,7 +18,7 @@
 .pt-actions button:hover{background:#25486a}
 #pt-demo{background:#d7f9ec;color:var(--night)}
 #pt-detail h3{margin:1.75rem 0 .8rem}
-.pt-detail,.pt-file{background:var(--paper);border:1px solid #b9c8ca;border-radius:10px;padding:1rem 1.15rem}
+.pt-detail,.pt-file{background:var(--paper);border:1px solid #b9c8ca;border-radius:10px;padding:1rem 1.15rem;overflow-wrap:anywhere}
 .pt-detail{margin:.65rem 0}
 .pt-detail h4{margin:.3rem 0 .5rem;font-size:1.18rem}
 .pt-detail p{margin:.45rem 0}

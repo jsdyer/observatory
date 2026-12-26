@@ -254,28 +254,48 @@ def check_patterns(browser, url, screenshots, width):
     expect(loc('#pt-days button').nth(1)).to_be_focused()
     page.select_option('#pt-end','2000-01-03')
     expect(loc('#pt-days button')).to_have_count(3)
+    for kind,name in [('continuous','Swift'),('pauses','Pipit'),('render','Finch and Finch-render')]:
+        page.select_option('#pt-kind',kind)
+        expect(loc('#pt-detail')).to_contain_text(name)
+        expect(loc('#pt-links a')).to_have_count(0)
     assert len(requests)==1
     page.click('#pt-demo')
     expect(loc('#pt-board')).to_be_hidden()
     expect(loc('#pt-detail')).to_be_empty()
-    # The ID allows one link. Neither arbitrary destinations nor case contents render.
+    # Each reviewed ID allows one link. Arbitrary destinations and case contents stay out.
     packet['cases']=[dict(id='2026-12-25-shapbot',day='2026-12-25',href='https://example.org',title='<img>')]
+    new_files=[('meta-webindexer','continuous','998 of 1,000 observed minutes'),
+               ('seranking','pauses','50 and 51 minutes'),('baiduspider','render','70 to under 80 percentage points')]
+    packet['cases'].extend(dict(id='2026-12-26-'+slug,day='2026-12-26') for slug,_,_ in new_files)
     packet['days']=[dict(day='2032-01-0'+str(i),sampled=True,partial=i==1,signals=[
         dict(kind='rhythm',family='ClaudeBot',other=None,tool=None,volume=45,metric=30),
         dict(kind='boundary',family='Bingbot',other=None,tool='lakeprofiles',volume=540,metric=80),
         dict(kind='sitemap',family='Applebot',other=None,tool='flightweather',volume=490,metric=90),
-        dict(kind='split',family='Amazonbot',other='Googlebot',tool='importtrail',volume=305,metric=40)
+        dict(kind='split',family='Amazonbot',other='Googlebot',tool='importtrail',volume=305,metric=40),
+        dict(kind='continuous',family='meta-webindexer',other=None,tool=None,volume=998,metric=1000),
+        dict(kind='pauses',family='SERankingBacklinksBot',other=None,tool=None,volume=50,metric=51),
+        dict(kind='render',family='Baiduspider',other='Baiduspider-render',tool=None,volume=500,metric=70)
     ] if i%2 else []) for i in [1,2,4,5,6,7,8]]
     page.click('#pt-retry')
-    expect(loc('#pt-links a')).to_have_attribute('href','/robotwatch/cases/2026-12-25-shapbot/')
+    expect(loc('#pt-links a')).to_have_count(4)
+    expect(loc('#pt-links a').last).to_have_attribute('href','/robotwatch/cases/2026-12-25-shapbot/')
     expect(loc('#pt-links img')).to_have_count(0)
     expect(loc('#pt-detail')).to_contain_text('2032-01-07')
     expect(loc('#pt-detail')).to_contain_text('Sampled')
-    expect(loc('.pt-detail')).to_have_count(4)
+    expect(loc('.pt-detail')).to_have_count(7)
     expect(loc('#pt-summary')).to_contain_text('3 of 7 published dates')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     loc('#patterns').screenshot(path=screenshots/f'patterns-{width}.png')
-    page.click('#pt-links button')
+    for slug,kind,evidence in new_files:
+        link=loc('a[href="/robotwatch/cases/2026-12-26-'+slug+'/"]')
+        loc('.pt-file').filter(has=link).locator('button').click()
+        expect(loc('#pt-kind')).to_have_value(kind)
+        expect(loc('.pt-detail')).to_have_count(1)
+        expect(loc('#pt-detail')).to_contain_text('Sitewide')
+        expect(loc('#pt-detail')).to_contain_text(evidence)
+        expect(loc('#pt-detail')).to_contain_text('Same pattern on 3 dates')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    loc('#pt-links button').last.click()
     expect(loc('#pt-kind')).to_have_value('sitemap')
     expect(loc('#pt-detail')).to_contain_text('Flight Weather')
     expect(loc('.pt-detail')).to_have_count(1)
@@ -286,7 +306,7 @@ def check_patterns(browser, url, screenshots, width):
     packet['cases'].append(dict(id='unapproved',day='2026-12-26'))
     page.click('#pt-retry')
     expect(loc('#pt-status')).to_contain_text('Keeping')
-    expect(loc('#pt-links a')).to_have_count(1)
+    expect(loc('#pt-links a')).to_have_count(4)
     page.reload()
     expect(loc('#pt-status')).to_contain_text('unavailable')
     expect(loc('#pt-links a')).to_have_count(0)

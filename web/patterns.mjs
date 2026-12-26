@@ -32,6 +32,9 @@ const countText=s=>{
   if (s.kind==='rhythm')return num(s.volume)+' different minutes with rules checks. The median gap was '+num(s.metric)+' minutes.'
   if (s.kind==='boundary')return num(s.volume)+' distinct stocking records. Manitoba’s coverage exceeded Ontario’s by '+band(s.metric)+'.'
   if (s.kind==='sitemap')return num(s.volume)+' distinct records. Coverage inside the sitemap exceeded coverage outside by '+band(s.metric)+'.'
+  if (s.kind==='continuous')return 'Requests appeared in '+num(s.volume)+' of '+num(s.metric)+' observed minutes. '+plural(s.metric-s.volume,'minute')+' without a recorded request.'
+  if (s.kind==='pauses')return 'Two gaps without recorded requests lasted '+num(s.volume)+' and '+num(s.metric)+' minutes. Activity resumed after each.'
+  if (s.kind==='render')return num(s.volume)+' requests across both names. The share targeting pages was higher for '+s.family+' than for '+s.other+' by '+band(s.metric)+'.'
   return num(s.volume)+' successful requests in one 15-minute block. '+s.family+' sent a greater share to the homepage than '+s.other+'. The difference was '+band(s.metric)+'.'
 }
 
@@ -61,7 +64,7 @@ export function mountPatterns() {
     if(!signals.length)detail.append(el('p',demo?'No example matches this selection.':'No published match for this selection. A crawler may still have visited.'))
     for(const s of signals) {
       const card=el('article',null,'pt-detail')
-      const label=patterns[s.kind].title+' · '+(tools[s.tool]||'robots.txt')
+      const label=patterns[s.kind].title+' · '+(tools[s.tool]||(s.kind==='rhythm'?'robots.txt':'Sitewide'))
       card.append(el('div',label,'eyebrow'),el('h4',s.family+(s.other?' and '+s.other:'')),el('p',countText(s)))
       const recur=el('div',null,'pt-recur')
       if(s.dates.length===1)recur.append(el('span','Only match for this combination in view.'))
@@ -77,7 +80,7 @@ export function mountPatterns() {
       card.append(recur)
       detail.append(card)
     }
-    if(signals.length)detail.append(el('p','A repeat means the same pattern, tool and reported name or pair occurred again within this window. Dates use month/day.','note'))
+    if(signals.length)detail.append(el('p','A repeat means the same pattern and reported name or pair occurred again in this window. For checks on a single tool, the tool must match too. Dates use month/day.','note'))
   }
   function render() {
     rows=timeline(days,end.value,kind.value,family.value)
