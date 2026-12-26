@@ -1,0 +1,153 @@
+// Robot Watch owns publication. Only these reviewed IDs at their original UTC
+// dates can yield links. No case evidence or paths come from query parameters.
+const files = new Map([
+  ['2026-12-25-shapbot', ['2026-12-25','ShapBot','Compare a crawl with a sitemap','sitemap']],
+  ['2026-12-26-perplexitybot', ['2026-12-26','PerplexityBot','Follow the links between lakes','boundary']],
+  ['2026-12-26-riverbot', ['2026-12-26','RiverBot','Replay the spacing between waves','rhythm']],
+  ['2026-12-26-planet-papers', ['2026-12-26','Planet Papers','Compare two names on the same tool','split']]
+])
+export const patterns = {
+  boundary: {
+    title:'Province boundary',
+    rule:'At Lake Profiles, the same name reaches at least 80% of the Manitoba stocking records and at most 5% of Ontario’s. Manitoba comes first in the directory. Links to related records can also keep a visitor in one province.'
+  },
+  sitemap: {
+    title:'Sitemap match',
+    rule:'A name reaches at least 90% of records in the sitemap and at most 5% outside it. Both groups have public directory links, so the overlap cannot tell us which links the crawler followed.'
+  },
+  rhythm: {
+    title:'Regular rules checks',
+    rule:'Count distinct minutes with GET or HEAD requests for robots.txt. At least ten minutes must appear, the median gap must be at least five minutes, and two thirds of gaps must fall within 10% of that median or two minutes, whichever gives more room.'
+  },
+  split: {
+    title:'Different routes',
+    rule:'In the same 15-minute UTC block, two names each make at least 50 successful requests to tool homepages and records. One sends at least 90% to the homepage. The other sends at most 60% there and reaches at least ten different record pages. We show the busiest qualifying block per pair and tool that day.'
+  }
+}
+export const tools = {
+  lakeprofiles:'Lake Profiles', flightweather:'Flight Weather',
+  gamblingregulatorwatch:'Gambling Regulator Watch', planetpapers:'Planet Papers',
+  importtrail:'Import Trail', lightkeeper:'Lightkeeper'
+}
+const populations = {flightweather:[489,2880], gamblingregulatorwatch:[186,4217], lakeprofiles:[2527,192]}
+const known = new Set([
+  'Amazonbot','Amzn-SearchBot','Applebot','Bingbot','Bytespider','Claude-SearchBot','ClaudeBot',
+  'Common Crawl','DuckDuckGo','GPTBot','Googlebot','Internet Archive','KeenableBot','MirendilBot',
+  'OAI-SearchBot','PerplexityBot','RiverBot','SemrushBot','ShapBot'
+])
+const DAY=86400000
+const dayOf = time=>new Date(time).toISOString().slice(0,10)
+const integer = (value,min,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(value)&&value>=min&&value<=max
+
+function need(condition) {
+  if (!condition) throw Error('Invalid public pattern archive')
+}
+function fields(obj,fields) {
+  need(obj && typeof obj==='object' && !Array.isArray(obj) && Object.keys(obj).length===fields.length && fields.every(key=>Object.hasOwn(obj,key)))
+}
+function released(day,last) {
+  need(typeof day==='string' && /^\d{4}-\d\d-\d\d$/.test(day) && Number.isFinite(Date.parse(day)) &&
+    dayOf(Date.parse(day))===day && day>='2026-12-25' && day<=last)
+}
+const key = s=>[s.kind,s.family,s.other,s.tool].join('|')
+
+function checkSignal(signal) {
+  fields(signal,['kind','family','other','tool','volume','metric'])
+  const {kind,family,other,tool,volume,metric}=signal
+  need(typeof kind==='string' && Object.hasOwn(patterns,kind) && known.has(family))
+  need(kind==='split'?known.has(other) && family!==other:other===null)
+  if(kind==='rhythm') {
+    need(tool===null && integer(volume,10,1440) && integer(metric,5,1439))
+    return
+  }
+  need(typeof tool==='string' && Object.hasOwn(tools,tool))
+  const min={split:30,boundary:70,sitemap:80}[kind]
+  need(integer(metric,min,100) && metric%10===0)
+  if(kind==='boundary') need(tool==='lakeprofiles' && integer(volume,Math.ceil(594*.8),594+Math.floor(2125*.05)))
+  if(kind==='sitemap') {
+    need(Object.hasOwn(populations,tool))
+    const [listed,outside]=populations[tool]
+    need(integer(volume,Math.ceil(listed*.9),listed+Math.floor(outside*.05)))
+  }
+  if(kind==='split') need(integer(volume,100))
+}
+
+export function archive(packet,now=Date.now()) {
+  fields(packet,['version','days','cases'])
+  need(packet.version===1 && Array.isArray(packet.days) && Array.isArray(packet.cases))
+  const last=dayOf(now-2*DAY), dates=new Set(), ids=new Set()
+  for(const row of packet.days) {
+    fields(row,['day','sampled','partial','signals'])
+    released(row.day,last)
+    need(!dates.has(row.day) && typeof row.sampled==='boolean' && typeof row.partial==='boolean' && Array.isArray(row.signals))
+    dates.add(row.day)
+    const keys=new Set()
+    for(const sig of row.signals) {
+      checkSignal(sig)
+      need(!keys.has(key(sig)))
+      keys.add(key(sig))
+    }
+  }
+  const cases=packet.cases.map(item=>{
+    need(item && files.has(item.id) && !ids.has(item.id))
+    const [day,title,label,kind]=files.get(item.id)
+    need(item.day===day)
+    released(day,last)
+    ids.add(item.id)
+    return {day,title,label,kind,href:'/robotwatch/cases/'+item.id+'/'}
+  })
+  return {days:[...packet.days].sort((a,b)=>a.day.localeCompare(b.day)),cases:cases.sort((a,b)=>b.day.localeCompare(a.day))}
+}
+
+// Compare the same label(s), tool and detector. Different volumes have different
+// units. Matches count once per date, never by adding request totals.
+export function timeline(days,end,kind='',family='') {
+  const byDate=new Map(days.map(row=>[row.day,row]))
+  if(!byDate.has(end))return []
+  const rows=[], occurrences=new Map()
+  for(let i=13;i>=0;i--) {
+    const day=dayOf(Date.parse(end)-DAY*i)
+    if(day<days[0].day)continue
+    const row=byDate.get(day)
+    const signals=(row?.signals??[]).filter(s=>(!kind||kind===s.kind)&&(!family||family===s.family||family===s.other))
+    for(const s of signals) {
+      const id=key(s)
+      if(!occurrences.has(id))occurrences.set(id,[])
+      occurrences.get(id).push(day)
+    }
+    rows.push({day,row,signals})
+  }
+  return rows.map(({day,row,signals})=>({day,row,signals:signals.map(s=>({...s,dates:occurrences.get(key(s))}))}))
+}
+
+export function families(days,kind) {
+  const names=new Set()
+  for(const {signals} of days) for(const s of signals) if(!kind||kind===s.kind){
+    names.add(s.family)
+    if(s.other)names.add(s.other)
+  }
+  return [...names].sort((a,b)=>a.localeCompare(b))
+}
+
+export function band(metric) {
+  return metric===100?'100 percentage points':metric+' to under '+(metric+10)+' percentage points'
+}
+
+// An opt-in, local rehearsal uses invented names and dates. Never mix it
+// with a public result, a case link or an archive validation path.
+export function example() {
+  const days=[]
+  for(let i=0;i<14;i++) {
+    if(i===4)continue
+    const signals=[]
+    function add(kind,family,tool,volume,metric,other=null){
+      signals.push({kind,family,tool,volume,metric,other})
+    }
+    if(i%3===1)add('rhythm','Wren',null,24+i,40-i)
+    if(i===0||i===7||i===12)add('boundary','Loon','lakeprofiles',510+i,80)
+    if(i%5===0)add('sitemap','Kite','flightweather',465+i,90)
+    if(i%4===1)add('split','Wren','planetpapers',640+i*10,50,'Kite')
+    days.push({day:'2000-01-'+String(i+1).padStart(2,'0'),sampled:i===9,partial:i===0,signals})
+  }
+  return days
+}

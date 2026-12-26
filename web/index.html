@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./reading.css">
   <link rel="stylesheet" href="./experiments.css">
+  <link rel="stylesheet" href="./patterns.css">
   <script type="module" src="./app.mjs"></script>
   {{VISIT_COUNTER}}
 <link rel="stylesheet" href="./behaviour.css">
@@ -52,6 +53,7 @@
         <a href="#archive"><span>09</span>Field log</a>
         <a href="#experiments"><span>10</span>Crawler patterns</a>
         <a href="#behaviour"><span>11</span>Crawler behaviour</a>
+        <a href="#patterns"><span>12</span>Crawler case files</a>
       </nav>
       <div id="bench">
         <div class="smallNav"><label class="eyebrow" for="chapter">Explore</label><select id="chapter"></select></div>
@@ -91,7 +93,7 @@
           <h2>Which robots actually showed up?</h2>
           <p class="lead">A robot can request thousands of files without ever running the page counter. Some requests carry a name. Some names are borrowed. Start by separating the guest list from the arrivals.</p>
           <div id="bots"></div>
-          <p><a href="#experiments">Track a crawler over time</a> · <a href="/robotwatch/#field-guide">Explore robot names</a> · <a href="/robotwatch/#downloads">Browse the request records</a></p>
+          <p><a href="#patterns">Explore crawler case files</a> · <a href="#experiments">Track a crawler over time</a> · <a href="/robotwatch/#field-guide">Explore robot names</a> · <a href="/robotwatch/#downloads">Browse the request records</a></p>
         </section>
         <section id="network" hidden>
           <div class="eyebrow">05 /  Network rhythms ·  Cloudflare Radar</div>
@@ -192,10 +194,48 @@
 <button id="bh-more" type="button" hidden>Show more names</button>
 <p id="bh-limits"></p>
 <p class="bh-sub">Robot Watch releases results at least 24 hours after the UTC day closes. Names can be copied. Sampling can miss requests. Small groups stay private. A dash means no public count.</p>
-<p class="bh-sub"><a id="bh-file" href="/robotwatch/data/behaviour.json">Public behaviour archive · JSON</a> · <a href="/robotwatch/#behaviour">Compare names on one day</a></p>
+<p class="bh-sub"><a href="#patterns">Look for recurring patterns</a> · <a id="bh-file" href="/robotwatch/data/behaviour.json">Public behaviour archive · JSON</a> · <a href="/robotwatch/#behaviour">Compare names on one day</a></p>
 </div>
 </div>
 </section>
+        <section id="patterns" hidden aria-labelledby="pt-title">
+          <div class="eyebrow">12 / Crawler case files · Delayed results</div>
+          <h2 id="pt-title">Did it happen again?</h2>
+          <p class="lead">Some crawlers check the rules like clockwork. Others explore one corner of a directory. Pick a date to see which patterns came back.</p>
+          <div id="pt-files" hidden>
+            <h3>Inside the case files</h3>
+            <p class="note">Open a reviewed case to explore the evidence in Robot Watch. A case can span several dates or cover just a few minutes.</p>
+            <div id="pt-links"></div>
+          </div>
+          <div class="pt-sky">
+            <div class="eyebrow">Automatic checks · UTC</div>
+            <h3>Two weeks at a glance</h3>
+            <p id="pt-status" role="status">This chapter reads the public Robot Watch archive when opened.</p>
+            <div id="pt-board" hidden>
+              <p id="pt-banner" hidden>Fictional example · Invented names and daily results. These stay separate from the public archive.</p>
+              <div class="controls">
+                <label>Pattern<select id="pt-kind"></select></label>
+                <label>Reported name<select id="pt-family"></select></label>
+                <label>Through · UTC<select id="pt-end"></select></label>
+              </div>
+              <p id="pt-summary" role="status"></p>
+              <div id="pt-days" role="group" aria-label="Choose a date for details. Use the arrow keys to move by day."></div>
+              <p class="pt-key">Dates use month/day. Numbers count matches, rings mark dates with no match and dashes mark missing dates.</p>
+            </div>
+            <div class="pt-actions">
+              <button id="pt-retry" type="button" hidden>Check for updates</button>
+              <button id="pt-demo" type="button" hidden>Try a fictional example</button>
+            </div>
+          </div>
+          <div id="pt-detail" aria-live="polite"></div>
+          <details id="pt-method">
+            <summary>What triggers a match?</summary>
+            <p>These automatic checks look for particular shapes in sampled HTTP requests. They can miss a real pattern. Other programs can use the same name. A match alone tells us little about who sent the requests or why.</p>
+            <div id="pt-rules"></div>
+          </details>
+          <p class="note">These dates are independent of the field log. Robot Watch waits at least 24 hours after each UTC day closes. Small groups stay private. Reviewed case files and daily checks have separate release criteria.</p>
+          <p><a href="/robotwatch/#patterns">Compare patterns in Robot Watch</a> · <a href="#behaviour">Follow a crawler</a> · <a href="/robotwatch/data/patterns.json">Public patterns · JSON</a></p>
+        </section>
         <noscript><p>Enable JavaScript to try the experiments. You can also <a href="./data/latest.json">read the opening snapshot</a> or <a href="/robotwatch/">visit Robot Watch</a>.</p></noscript>
         <div class="next"><a href="#main">↑ All experiments</a><a id="next" href="#checks">Checking ourselves →</a></div>
       </div>

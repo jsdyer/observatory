@@ -5,8 +5,16 @@
 A public field notebook about running CoolCode. Explore the work behind one request, a missing page or a whole catalogue. The examples and the production measurements are deliberately labelled separately.
 
 <!-- coolcode:guide -->
-Choose a crawler name and an end date. Trace repeat visits, redirects and feed checks across 14 UTC days. Open a flagged directory to compare its sitemap with the pages reached.
+Choose Crawler case files to see which patterns returned across 14 UTC days. Select a day to inspect the reported names and follow a published case to its interactive replay.
 <!-- /coolcode:guide -->
+
+## Crawler case files
+
+[Open the calendar](https://coolcode.ca/observatory/#patterns). Choose a reported name, a pattern and the last UTC date to compare up to fourteen calendar days. A number counts matching combinations on a date. A ring marks a date with no published match under those filters. A dash marks a missing date. Select a tile for the evidence and use the date buttons on a repeated pattern to move between sightings. The local example uses fictional names, shows a missing date and never mixes its results with real ones.
+
+The chapter reads [Robot Watch’s public archive](https://coolcode.ca/robotwatch/data/patterns.json) only when opened or refreshed. Selections stay in the tab. The source publishes dates after a full UTC day of delay following close, on its existing six-hour checks. An available case links to its interactive permanent page in Robot Watch. Reviewed cases have an independent release check and can combine observations across dates. The calendar only compares automated daily matches. One can appear without the other. No Observatory collection, credentials or extra archive copy are needed.
+
+[Collection and interpretation](ARCHIVE.md#recurring-crawler-patterns) describes the four checks. A match can result from normal indexing. It cannot identify an operator or establish intent.
 
 ## Following a crawler over time
 
@@ -31,6 +39,8 @@ The shared site counter follows [CoolCode’s counting policy](https://coolcode.
 Compare the share of different airport pages reached inside and outside a dated sitemap, or explore discovery routes, list order, revisits after a weekly change, file formats and robots.txt exclusions. Daily coverage counts a page once per group and name, even if it was requested repeatedly. The same page can count again tomorrow. Requests can be sampled. Omitted groups and gaps differ from observed zeros. A reported name alone cannot establish identity or tell us where a crawler found a link.
 
 ## Expand or customize
+
+For crawler case files, update `web/pattern-model.mjs` alongside the [Robot Watch validator](https://github.com/jsdyer/robotwatch/blob/main/scripts/patterns.py). Only add a reviewed ID with its final observation date. Keep the release check and host fixed. For a new pattern add its bounds and matching fields, display its unit and denominator in `web/patterns.mjs`, and test repeat combinations, date gaps, bad records, empty and delayed releases in `tests/patterns.test.mjs` and `tests/browser_smoke.py`. Use the build and publication steps below and verify the chapter against the released Robot Watch file.
 
 Edit the group definitions and daily comparisons in `web/experiments.mjs` alongside Robot Watch’s study model. Preserve missing dates and the distinction between sampled, partial and complete days. Run the tests and build below, publish to main and check the live chapter against the corresponding Robot Watch release. No separate Observatory collection job is required.
 

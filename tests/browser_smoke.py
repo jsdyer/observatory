@@ -1,4 +1,5 @@
 """Test the built app at a project URL, including archive loss and phone sizes."""
+from datetime import datetime, timezone
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -174,6 +175,7 @@ def check(page, url, screenshots, width, live=False):
     expect(page.locator('#bh-values')).to_contain_text('10% to under 20%')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     assert not errors,errors
+    check_patterns(page.context.browser,url,screenshots,width)
     # Exercise a future feed without manufacturing any published measurements.
     partial=json.loads((ROOT/'web/data/latest.json').read_text())
     partial['partial']=True
@@ -210,6 +212,86 @@ def check(page, url, screenshots, width, live=False):
     expect(loc('#notice')).to_contain_text('unavailable')
     expect(loc('#size')).to_contain_text('smaller')
     assert not errors,errors
+
+
+def check_patterns(browser, url, screenshots, width):
+    page=browser.new_page(viewport={'width':width,'height':940})
+    page.set_default_timeout(9000)
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    feed='**/robotwatch/data/patterns.json'
+    packet=dict(version=1,days=[],cases=[])
+    requests=[]
+    def serve(route):
+        requests.append(route.request.url)
+        assert not route.request.header_value('Referer')
+        route.fulfill(json=packet)
+    page.route(feed,serve)
+    # Synthetic future dates exercise the release gate without changing public inputs.
+    page.clock.set_fixed_time(datetime(2032,1,15,12,tzinfo=timezone.utc))
+    page.goto(url+'#robots')
+    expect(page.locator('#robots')).to_be_visible()
+    assert not requests
+    if width<=825:
+        page.select_option('#chapter','#patterns')
+    else:
+        page.click('#menu a[href="#patterns"]')
+    loc=page.locator
+    expect(loc('#pt-status')).to_contain_text('first released')
+    expect(loc('#pt-links a')).to_have_count(0)
+    page.click('#pt-demo')
+    expect(loc('#pt-banner')).to_be_visible()
+    expect(loc('#pt-days button')).to_have_count(14)
+    page.click('#pt-days .pt-missing')
+    expect(loc('#pt-detail')).to_contain_text('No archive')
+    page.locator('#pt-days button').nth(4).press('ArrowRight')
+    expect(loc('#pt-detail')).to_contain_text('2000-01-06')
+    page.select_option('#pt-kind','split')
+    page.select_option('#pt-family','Kite')
+    expect(loc('#pt-detail')).to_contain_text('Wren and Kite')
+    page.locator('#pt-detail button').first.click()
+    expect(loc('#pt-detail')).to_contain_text('2000-01-02')
+    expect(loc('#pt-days button').nth(1)).to_be_focused()
+    page.select_option('#pt-end','2000-01-03')
+    expect(loc('#pt-days button')).to_have_count(3)
+    assert len(requests)==1
+    page.click('#pt-demo')
+    expect(loc('#pt-board')).to_be_hidden()
+    expect(loc('#pt-detail')).to_be_empty()
+    # The ID allows one link. Neither arbitrary destinations nor case contents render.
+    packet['cases']=[dict(id='2026-12-25-shapbot',day='2026-12-25',href='https://example.org',title='<img>')]
+    packet['days']=[dict(day='2032-01-0'+str(i),sampled=True,partial=i==1,signals=[
+        dict(kind='rhythm',family='ClaudeBot',other=None,tool=None,volume=45,metric=30),
+        dict(kind='boundary',family='Bingbot',other=None,tool='lakeprofiles',volume=540,metric=80),
+        dict(kind='sitemap',family='Applebot',other=None,tool='flightweather',volume=490,metric=90),
+        dict(kind='split',family='Amazonbot',other='Googlebot',tool='importtrail',volume=305,metric=40)
+    ] if i%2 else []) for i in [1,2,4,5,6,7,8]]
+    page.click('#pt-retry')
+    expect(loc('#pt-links a')).to_have_attribute('href','/robotwatch/cases/2026-12-25-shapbot/')
+    expect(loc('#pt-links img')).to_have_count(0)
+    expect(loc('#pt-detail')).to_contain_text('2032-01-07')
+    expect(loc('#pt-detail')).to_contain_text('Sampled')
+    expect(loc('.pt-detail')).to_have_count(4)
+    expect(loc('#pt-summary')).to_contain_text('3 of 7 published dates')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    loc('#patterns').screenshot(path=screenshots/f'patterns-{width}.png')
+    page.click('#pt-links button')
+    expect(loc('#pt-kind')).to_have_value('sitemap')
+    expect(loc('#pt-detail')).to_contain_text('Flight Weather')
+    expect(loc('.pt-detail')).to_have_count(1)
+    page.select_option('#pt-kind','rhythm')
+    expect(loc('#pt-detail')).to_contain_text('30 minutes')
+    page.locator('#pt-days button[aria-pressed=true]').press('End')
+    expect(loc('#pt-detail')).to_contain_text('No published match')
+    packet['cases'].append(dict(id='unapproved',day='2026-12-26'))
+    page.click('#pt-retry')
+    expect(loc('#pt-status')).to_contain_text('Keeping')
+    expect(loc('#pt-links a')).to_have_count(1)
+    page.reload()
+    expect(loc('#pt-status')).to_contain_text('unavailable')
+    expect(loc('#pt-links a')).to_have_count(0)
+    assert not errors,errors
+    page.close()
 
 
 def main():

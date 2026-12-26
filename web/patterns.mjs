@@ -1,0 +1,176 @@
+import {archive,band,example,families,patterns,timeline,tools} from './pattern-model.mjs'
+
+const $=id=>document.getElementById('pt-'+id)
+const num=n=>n.toLocaleString('en-CA')
+const short=day=>day.slice(5).replace('-','/')
+const plural=(n,singular,plural=singular+'s')=>num(n)+' '+(n===1?singular:plural)
+const status=row=>[row.partial?'Partial day':'',row.sampled?'Sampled':''].filter(Boolean).join(' · ')
+function el(tag,text,cls){
+  const node=document.createElement(tag)
+  if(text!=null)node.textContent=text
+  if(cls)node.className=cls
+  return node
+}
+function button(text,action) {
+  const b=el('button',text)
+  b.type='button'
+  b.onclick=action
+  return b
+}
+function files(cases,compare) {
+  $('files').hidden=!cases.length
+  $('links').replaceChildren(...cases.map(file=>{
+    const card=el('div',null,'pt-file'), a=el('a')
+    a.href=file.href
+    a.append(el('b',file.title),el('span',file.label+' →'))
+    card.append(el('span','Through '+file.day+' UTC','eyebrow'),a)
+    if(compare)card.append(button('Compare · '+patterns[file.kind].title,()=>compare(file.kind)))
+    return card
+  }))
+}
+const countText=s=>{
+  if (s.kind==='rhythm')return num(s.volume)+' different minutes with rules checks. The median gap was '+num(s.metric)+' minutes.'
+  if (s.kind==='boundary')return num(s.volume)+' distinct stocking records. Manitoba’s coverage exceeded Ontario’s by '+band(s.metric)+'.'
+  if (s.kind==='sitemap')return num(s.volume)+' distinct records. Coverage inside the sitemap exceeded coverage outside by '+band(s.metric)+'.'
+  return num(s.volume)+' successful requests in one 15-minute block. '+s.family+' sent a greater share to the homepage than '+s.other+'. The difference was '+band(s.metric)+'.'
+}
+
+export function mountPatterns() {
+  const kind=$('kind'), family=$('family'), end=$('end'), dates=$('days')
+  let published=null, days=[], rows=[], demo=false
+  kind.add(new Option('All patterns',''))
+  for (const [key,p] of Object.entries(patterns)) {
+    kind.add(new Option(p.title,key))
+    $('rules').append(el('b',p.title),el('p',p.rule))
+  }
+  $('rules').append(el('p','Coverage compares distinct record pages with successful GETs against directory lists fixed on December 25, 2026. Reported names can be shared by several machines. Where Cloudflare samples traffic, request totals use sample weights and some pages may be missing. Homepage requests can have different query strings, which the study omits.','note'))
+  function show(index,focus=false) {
+    const {day,row,signals}=rows[index]
+    for(const [i,b] of [...dates.children].entries()){
+      b.setAttribute('aria-pressed',String(i===index))
+      b.tabIndex=i===index?0:-1
+    }
+    if(focus)dates.children[index].focus()
+    const detail=$('detail')
+    detail.replaceChildren(el('h3',day+' UTC'))
+    if(!row) {
+      detail.append(el('p','No archive for this date. We cannot tell which patterns occurred.'))
+      return
+    }
+    if(status(row))detail.append(el('p',status(row)+' · Some observations may be missing.','note'))
+    if(!signals.length)detail.append(el('p',demo?'No example matches this selection.':'No published match for this selection. A crawler may still have visited.'))
+    for(const s of signals) {
+      const card=el('article',null,'pt-detail')
+      const label=patterns[s.kind].title+' · '+(tools[s.tool]||'robots.txt')
+      card.append(el('div',label,'eyebrow'),el('h4',s.family+(s.other?' and '+s.other:'')),el('p',countText(s)))
+      const recur=el('div',null,'pt-recur')
+      if(s.dates.length===1)recur.append(el('span','Only match for this combination in view.'))
+      else {
+        recur.append(el('b','Same pattern on '+plural(s.dates.length,'date')))
+        for(const date of s.dates) {
+          const btn=button(short(date),()=>show(rows.findIndex(r=>r.day===date),true))
+          btn.setAttribute('aria-label','Show '+date+' UTC')
+          btn.setAttribute('aria-pressed',String(date===day))
+          recur.append(btn)
+        }
+      }
+      card.append(recur)
+      detail.append(card)
+    }
+    if(signals.length)detail.append(el('p','A repeat means the same pattern, tool and reported name or pair occurred again within this window. Dates use month/day.','note'))
+  }
+  function render() {
+    rows=timeline(days,end.value,kind.value,family.value)
+    if(!rows.length)return
+    const available=rows.filter(r=>r.row).length
+    const hits=rows.filter(r=>r.signals.length).length
+    const total=rows.length
+    $('summary').textContent=rows[0].day+' to '+end.value+' UTC · Matches on '+hits+' of '+plural(available,demo?'example date':'published date')+
+      (available<total?' · '+(total-available)+' missing':'')
+    dates.replaceChildren(...rows.map(({day,row,signals},i)=>{
+      const btn=button(null,()=>show(i))
+      const n=signals.length
+      const text=!row?'Missing date':!n?'No match':plural(n,'match','matches')
+      btn.className=!row?'pt-missing':n?'pt-hit':'pt-empty'
+      btn.setAttribute('aria-label',day+' UTC · '+text+(row&&status(row)?' · '+status(row):''))
+      btn.append(el('span',short(day)),el('b',!row?'–':n?num(n):'○'))
+      btn.onkeydown=e=>{
+        const next={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:total-1}[e.key]
+        if(Number.isInteger(next)&&rows[next]){
+          e.preventDefault()
+          show(next,true)
+        }
+      }
+      return btn
+    }))
+    // Start with an actual match when recent dates are quiet.
+    const last=rows.findLastIndex(r=>r.signals.length)
+    show(last<0?total-1:last)
+  }
+  function listNames(){
+    const previous=family.value
+    const names=families(days,kind.value)
+    family.replaceChildren(new Option('All names',''),...names.map(n=>new Option(n,n)))
+    if(names.includes(previous))family.value=previous
+    family.disabled=!names.length
+    render()
+  }
+  function display(isDemo) {
+    demo=isDemo
+    days=demo?example():published?.days||[]
+    files(demo?[]:published?.cases||[],days.length?matchKind=>{
+      kind.value=matchKind
+      family.value=''
+      end.value=days.at(-1).day
+      listNames()
+      kind.focus({preventScroll:true})
+      $('status').scrollIntoView({block:'start'})
+    }:null)
+    $('board').hidden=!days.length
+    $('banner').hidden=!demo
+    $('demo').hidden=false
+    $('demo').textContent=demo?'Return to public results':'Try a fictional example'
+    $('retry').hidden=demo
+    $('retry').textContent=published?'Check for updates':'Try again'
+    $('detail').replaceChildren()
+    $('status').textContent=demo?'Explore a fictional two-week calendar.':!published?
+      'The public archive is unavailable. Try again or explore the example.':
+      !days.length?'Waiting for the first released daily checks. Try the example to see how repeats look.':
+      'Latest observation date · '+days.at(-1).day+' UTC. Choose a day to inspect the matches.'
+    if(!days.length)return
+    kind.value=''
+    family.value=''
+    end.replaceChildren(...days.slice().reverse().map(r=>new Option(r.day,r.day)))
+    listNames()
+  }
+  async function refresh(){
+    $('retry').disabled=true
+    $('demo').disabled=true
+    $('status').textContent='Checking the public Robot Watch archive…'
+    const controller=new AbortController()
+    const timer=setTimeout(()=>controller.abort(),10000)
+    try {
+      const res=await fetch('/robotwatch/data/patterns.json',{credentials:'omit',redirect:'error',signal:controller.signal,referrerPolicy:'no-referrer'})
+      if(!res.ok)throw Error()
+      const incoming=archive(await res.json())
+      if(published){
+        const seen=new Set(incoming.days.map(d=>d.day))
+        if(published.days.some(d=>!seen.has(d.day)) || published.cases.some(f=>!incoming.cases.some(c=>c.href===f.href)))throw Error()
+      }
+      published=incoming
+      display(false)
+    }catch{
+      if(published)$('status').textContent='Could not update the archive. Keeping the previous public results.'
+      else display(false)
+    }finally{
+      clearTimeout(timer)
+      $('retry').disabled=false
+      $('demo').disabled=false
+    }
+  }
+  kind.onchange=listNames
+  family.onchange=end.onchange=render
+  $('retry').onclick=refresh
+  $('demo').onclick=()=>display(!demo)
+  refresh()
+}

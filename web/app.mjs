@@ -30,7 +30,7 @@ const sections = links.map(a=>$(a.hash))
 const titleAt = i=>links[i].lastChild.textContent
 const chapter = $('#chapter')
 links.forEach((link,i)=>chapter.add(new Option(link.textContent.slice(0,2)+'  '+titleAt(i), link.hash)))
-let current, experimentsStarted=false
+let current, experimentsStarted=false, patternsStarted=false
 function navigate(scroll) {
   const index = Math.max(0, links.findIndex(a=>a.hash===location.hash))
   links.forEach((a,i)=>{
@@ -46,6 +46,12 @@ function navigate(scroll) {
   if(!experimentsStarted && chapter.value==='#experiments'){
     experimentsStarted=true
     mountExperiments()
+  }
+  if(!patternsStarted && chapter.value==='#patterns'){
+    patternsStarted=true
+    import('./patterns.mjs').then(module=>module.mountPatterns()).catch(()=>{
+      $('#pt-status').textContent='Could not open the pattern viewer. Reload the page or use the Robot Watch link below.'
+    })
   }
   if(scroll && location.hash===chapter.value) {
     $('#bench').scrollIntoView({block:'start'})

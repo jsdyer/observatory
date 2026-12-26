@@ -1,0 +1,66 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {archive,band,families,example,timeline} from '../web/pattern-model.mjs'
+
+const mid=Date.parse('2026-12-27T00:00:00Z'), DAY=86400000
+const packet=(days=[],cases=[])=>({version:1,days,cases})
+const dated=(day,signals=[])=>({day,sampled:false,partial:false,signals})
+const gap={kind:'boundary',family:'Applebot',other:null,tool:'lakeprofiles',volume:500,metric:80}
+const map={kind:'sitemap',family:'Amazonbot',other:null,tool:'gamblingregulatorwatch',volume:170,metric:90}
+const rhythm={kind:'rhythm',family:'Bingbot',other:null,tool:null,volume:20,metric:60}
+const split={kind:'split',family:'Common Crawl',other:'Googlebot',tool:'lightkeeper',volume:150,metric:50}
+
+test('each case waits a full day beyond its final UTC date and can only use a reviewed destination',()=>{
+  const first={day:'2026-12-25',id:'2026-12-25-shapbot',href:'https://example.org',private:true}
+  const later=['perplexitybot','riverbot','planet-papers'].map(name=>({day:'2026-12-26',id:'2026-12-26-'+name}))
+  assert.throws(()=>archive(packet([],[first]),mid-1))
+  const [item]=archive(packet([],[first]),mid).cases
+  assert.equal(item.href,'/robotwatch/cases/'+first.id+'/')
+  assert.ok(!Object.hasOwn(item,'private'))
+  assert.throws(()=>archive(packet([],later),mid+DAY-1))
+  assert.equal(archive(packet([],[first,...later]),mid+DAY).cases.length,4)
+  for(const invalid of [[first,first],[{...first,id:'../../secret'}],[{...first,day:'2026-12-26'}],[{...later[0],day:'2026-12-25'}]]) {
+    assert.throws(()=>archive(packet([],invalid),mid+DAY))
+  }
+})
+
+test('release guard covers dates with no flags, mandatory keys, duplicate checks and bounds',()=>{
+  const row=dated('2026-12-25',[gap,map,rhythm,split])
+  assert.deepEqual(archive(packet(),mid),{days:[],cases:[]})
+  assert.deepEqual(archive(packet([row]),mid).days,[row])
+  assert.throws(()=>archive(packet([dated(row.day)]),mid-1))
+  for(const r of [dated('2026-12-24'),dated('2026-12-32'),{...row,sampled:1},{...row,packed:'x'},
+    dated(row.day,[gap,gap]),dated(row.day,[{...rhythm,volume:9}]),dated(row.day,[{...map,tool:'importtrail'}]),
+    dated(row.day,[{...map,volume:1}]),dated(row.day,[{...split,metric:52}]),dated(row.day,[{...split,other:split.family}]),
+    dated(row.day,[{...split,volume:99}]),dated(row.day,[{...rhythm,tool:'lakeprofiles'}]),
+    dated(row.day,[{...gap,metric:60}]),dated(row.day,[{...gap,family:'not approved'}])]){
+    assert.throws(()=>archive(packet([r]),mid))
+  }
+  assert.throws(()=>archive(packet([row,row]),mid))
+})
+
+test('repeat matches preserve tool, direction, date gaps and either member of the pair',()=>{
+  const dates=archive(packet([
+    dated('2026-12-28',[split,{...split,tool:'planetpapers'},gap]),
+    dated('2026-12-25',[split,{...split,other:split.family,family:split.other},map]),
+    dated('2026-12-27')
+  ]),mid+3*DAY).days
+  const rows=timeline(dates,'2026-12-28','split','Googlebot')
+  assert.equal(rows.length,4)
+  assert.equal(rows[1].row,undefined)
+  assert.ok(rows[2].row && rows[2].signals.length===0)
+  assert.deepEqual(rows[0].signals[0].dates,['2026-12-25','2026-12-28'])
+  assert.deepEqual(rows[0].signals[1].dates,['2026-12-25'])
+  assert.deepEqual(rows[3].signals[1].dates,['2026-12-28'])
+  assert.deepEqual(families(dates,'split'),['Common Crawl','Googlebot'])
+  assert.equal(timeline(dates,'2026-12-25')[0].signals[0].dates.length,1)
+  assert.equal(band(90),'90 to under 100 percentage points')
+  assert.equal(band(100),'100 percentage points')
+})
+
+test('two-week window stays bounded across long gaps and examples never enter the archive',()=>{
+  const sample=example()
+  assert.throws(()=>archive(packet(sample),mid))
+  assert.equal(timeline(sample,sample.at(-1).day).length,14)
+  assert.equal(timeline([dated('2026-12-25'),dated('2027-01-20')],'2027-01-20')[0].day,'2027-01-07')
+})
