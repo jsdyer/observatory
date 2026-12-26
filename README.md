@@ -5,7 +5,7 @@
 A public field notebook about running CoolCode. Explore the work behind one request, a missing page or a whole catalogue. The examples and the production measurements are deliberately labelled separately.
 
 <!-- coolcode:guide -->
-Why would a robot get lost on a working website? Try the same relative link with and without the last slash in the directory address. Then replay 19 monitoring runs to see why CoolCode sent so much traffic to itself.
+Did a crawler come back after the site changed? Trace one reported name across UTC days, compare weekly and fixed cards, or see which parts of an airport directory it reached.
 <!-- /coolcode:guide -->
 
 ## Public measurements
@@ -14,7 +14,15 @@ Open the dated archive under **Field log**. Daily readings come from [Radar Scop
 
 The shared site counter follows [CoolCode’s counting policy](https://coolcode.ca/about/#counting). The exhibits keep choices, the tap grid and the reading exercise in memory on the page. No text entry, IP addresses, individual browser records, private reports, unpublished links or access logs are used as public evidence. Published aggregates come from public releases and the operator’s own checks.
 
+## Crawler experiments
+
+[Follow one name over time](https://coolcode.ca/observatory/#experiments). This chapter reads [Robot Watch’s delayed public study](https://coolcode.ca/robotwatch/data/studies.json) only when opened. It has its own UTC date control because a study day can close and publish later than the field log snapshot. Selections stay in this tab. [Robot Watch](https://coolcode.ca/robotwatch/#experiments) compares names within a day. The [public cards](https://coolcode.ca/crawl-study/) show the material crawlers can find.
+
+Compare the share of different airport pages reached inside and outside a dated sitemap, or explore discovery routes, list order, revisits after a weekly change, file formats and robots.txt exclusions. Daily coverage counts a page once per group and name, even if it was requested repeatedly. The same page can count again tomorrow. Requests can be sampled. Omitted groups and gaps differ from observed zeros. A reported name alone cannot establish identity or tell us where a crawler found a link.
+
 ## Expand or customize
+
+Edit the group definitions and daily comparisons in `web/experiments.mjs` alongside Robot Watch’s study model. Preserve missing dates and the distinction between sampled, partial and complete days. Run the tests and build below, publish to main and check the live chapter against the corresponding Robot Watch release. No separate Observatory collection job is required.
 
 Run `python3 -m unittest discover -s tests -v`, `node --test tests/*.test.mjs`, `python3 scripts/build.py` and `python3 tests/browser_smoke.py` with the browser dependencies from tests/browser-requirements.txt. Serve `dist/` with `python3 -m http.server 8000 --directory dist`. The production build works from the checkout. Push a reviewed change to main for the existing Pages checks and release. Never commit dist.
 

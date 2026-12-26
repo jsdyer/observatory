@@ -1,4 +1,5 @@
 import {trace,replay,receipt,volumes,compareHours,findTools,parseDay,dailyWindow} from './model.mjs'
+import {mountExperiments} from './experiments.mjs'
 import {mountReading} from './reading.mjs'
 
 const $ = s => document.querySelector(s)
@@ -29,7 +30,7 @@ const sections = links.map(a=>$(a.hash))
 const titleAt = i=>links[i].lastChild.textContent
 const chapter = $('#chapter')
 links.forEach((link,i)=>chapter.add(new Option(link.textContent.slice(0,2)+'  '+titleAt(i), link.hash)))
-let current
+let current, experimentsStarted=false
 function navigate(scroll) {
   const index = Math.max(0, links.findIndex(a=>a.hash===location.hash))
   links.forEach((a,i)=>{
@@ -42,6 +43,10 @@ function navigate(scroll) {
   $('#next').textContent=titleAt(next)+' →'
   chapter.value=links[index].hash
   current=index
+  if(!experimentsStarted && chapter.value==='#experiments'){
+    experimentsStarted=true
+    mountExperiments()
+  }
   if(scroll && location.hash===chapter.value) {
     $('#bench').scrollIntoView({block:'start'})
     const h=sections[index].querySelector('h2')
@@ -50,7 +55,10 @@ function navigate(scroll) {
   }
 }
 chapter.onchange=()=>{location.hash=chapter.value}
-$('#surprise').onclick=()=>{location.hash=links[(current+1+Math.floor(Math.random()*7))%8].hash}
+$('#surprise').onclick=()=>{
+  const choices=links.filter((a,i)=>i!==current && a.hash!=='#archive')
+  location.hash=choices[Math.floor(Math.random()*choices.length)].hash
+}
 window.addEventListener('hashchange',()=>navigate(true))
 document.addEventListener('click',e=>{
   const a=e.target.closest('a')

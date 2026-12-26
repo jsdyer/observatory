@@ -9,6 +9,7 @@
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./reading.css">
+  <link rel="stylesheet" href="./experiments.css">
   <script type="module" src="./app.mjs"></script>
   {{VISIT_COUNTER}}
 </head>
@@ -47,6 +48,7 @@
         <a href="#attention"><span>07</span>Reading minds</a>
         <a href="#changes"><span>08</span>What changed?</a>
         <a href="#archive"><span>09</span>Field log</a>
+        <a href="#experiments"><span>10</span>Crawler patterns</a>
       </nav>
       <div id="bench">
         <div class="smallNav"><label class="eyebrow" for="chapter">Explore</label><select id="chapter"></select></div>
@@ -86,7 +88,7 @@
           <h2>Which robots actually showed up?</h2>
           <p class="lead">A robot can request thousands of files without ever running the page counter. Some requests carry a name. Some names are borrowed. Start by separating the guest list from the arrivals.</p>
           <div id="bots"></div>
-          <p><a href="/robotwatch/#field-guide">Explore robot names</a> · <a href="/robotwatch/#downloads">Browse the request records</a></p>
+          <p><a href="#experiments">Track a crawler over time</a> · <a href="/robotwatch/#field-guide">Explore robot names</a> · <a href="/robotwatch/#downloads">Browse the request records</a></p>
         </section>
         <section id="network" hidden>
           <div class="eyebrow">05 /  Network rhythms ·  Cloudflare Radar</div>
@@ -129,6 +131,34 @@
           <div id="records"></div>
           <p class="note">Daily collection runs with Radar Scope. Missing days stay blank. A retained reading is an earlier successful check. Public files contain aggregate measurements and public catalogue records. Individual visits and private system reports stay out of this collection.</p>
           <p><a href="{{SOURCE_URL}}/blob/main/ARCHIVE.md">How we collect the evidence</a> · <a href="/datadrawer/?view=checks">Data Drawer</a></p>
+        </section>
+        <section id="experiments" hidden aria-labelledby="study-title">
+          <div class="eyebrow">10 / Crawler patterns · Delayed results</div>
+          <h2 id="study-title">Did the robot come back?</h2>
+          <p class="lead">Start with the airport directory. Did a crawler keep visiting pages outside the sitemap? Switch experiments to see how it explored the rest of the study.</p>
+          <div class="controls">
+            <label>Experiment<select id="study-question"></select></label>
+            <label hidden>Reported name<select id="study-name"></select></label>
+            <label hidden>Study through · UTC<select id="study-end"></select></label>
+          </div>
+          <div class="study-sky">
+            <h3 id="study-prompt">Six questions about crawling</h3>
+            <div id="study-key"></div>
+            <p id="study-summary" role="status"></p>
+            <div id="study-plot" hidden>
+              <div class="study-axis">
+                <div><span>100%</span><span>50%</span><span>0%</span></div>
+                <div id="study-bars" role="group" aria-label="Choose a UTC day for details"></div>
+              </div>
+              <div id="study-dates"></div>
+              <p>Select a day. Bars show the share of different pages or files requested in each group. A dash marks a missing count. A ring marks zero.</p>
+            </div>
+            <button type="button" id="study-retry" hidden>Try again</button>
+          </div>
+          <div id="study-focus" aria-live="polite"></div>
+          <p id="study-hint"></p>
+          <p class="note">This chart uses its own dates, independent of the field log. Each window covers up to 14 UTC days. Robot Watch waits at least 24 hours after the day closes. Some requests are sampled, small groups stay private and names can be copied. Even a measured zero can miss a visit.</p>
+          <p><a href="/robotwatch/#experiments">Compare names on one day</a> · <a href="/crawl-study/">Explore the study cards</a> · <a href="/robotwatch/data/studies.json">Study JSON</a></p>
         </section>
         <noscript><p>Enable JavaScript to try the experiments. You can also <a href="./data/latest.json">read the opening snapshot</a> or <a href="/robotwatch/">visit Robot Watch</a>.</p></noscript>
         <div class="next"><a href="#main">↑ All experiments</a><a id="next" href="#checks">Checking ourselves →</a></div>

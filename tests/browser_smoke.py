@@ -87,6 +87,42 @@ def check(page, url, screenshots, width, live=False):
     expect(loc('#changes')).to_be_visible()
     assert not errors,errors
     if live: return
+    studies='**/robotwatch/data/studies.json'
+    catalog=dict(version=1,airport=dict(date='2026-01-01',listed=40,unlisted=50),cards=24,days=[])
+    page.route(studies,lambda r:r.fulfill(json=catalog))
+    chapter('#experiments')
+    expect(loc('#study-summary')).to_contain_text('first public readings')
+    loc('#study-question').select_option(index=5)
+    expect(loc('#study-hint')).to_contain_text('Robots.txt')
+    loc('#experiments').screenshot(path=screenshots/f'crawler-wait-{width}.png')
+    cards=dict(requests=84,distinct=24)
+    groups=dict(listed=dict(requests=0,distinct=0),unlisted=cards,links=cards,map=cards,both=cards,
+                forward=dict(cards,order=72),reverse=dict(cards,order=None))
+    catalog['days']=[dict(day='2026-01-'+str(n).zfill(2),partial=True,sampled=True,edition='2025-12-29',
+        bots=[dict(family='Sample',groups=groups),dict(family='Other',groups=dict(unlisted=cards))])
+        for n in range(1,15) if n!=4]
+    page.reload()
+    expect(loc('#study-bars button')).to_have_count(14)
+    expect(loc('#study-summary')).to_contain_text('13 of 13 with both counts')
+    expect(loc('#study-focus')).to_contain_text('Sampled')
+    loc('#study-bars button').nth(3).click()
+    expect(loc('#study-focus')).to_contain_text('No study day')
+    loc('#study-bars button').nth(3).press('ArrowRight')
+    expect(loc('#study-focus')).to_contain_text('48.0%')
+    loc('#experiments').screenshot(path=screenshots/f'crawler-{width}.png')
+    loc('#study-name').select_option('Other')
+    expect(loc('#study-focus')).to_contain_text('No public count')
+    loc('#study-name').select_option('Sample')
+    loc('#study-question').select_option(index=1)
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    loc('#study-question').select_option(index=2)
+    expect(loc('#study-focus')).to_contain_text('72% in list order')
+    loc('#study-end').select_option('2026-01-02')
+    expect(loc('#study-bars button')).to_have_count(2)
+    page.unroute(studies)
+    page.route(studies,lambda r:r.abort())
+    page.reload()
+    expect(loc('#study-retry')).to_be_visible()
     # Exercise a future feed without manufacturing any published measurements.
     partial=json.loads((ROOT/'web/data/latest.json').read_text())
     partial['partial']=True

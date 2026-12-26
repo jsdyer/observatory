@@ -1,0 +1,36 @@
+#experiments .controls label{flex:1 1 145px;max-width:100%}
+#experiments select{width:100%}
+.study-sky{margin-top:1.4rem;padding:clamp(14px,2.1vw,26px);border-radius:13px;background:var(--night);color:white}
+.study-sky h3{margin:0 0 .7rem}
+.study-sky :focus-visible{outline-color:var(--sun)}
+#study-key,#study-dates{display:flex;flex-wrap:wrap;gap:.35rem 1rem;font-size:.9rem}
+#study-key span{padding-left:.55rem;border-left:4px solid var(--series)}
+#study-key span,#study-bars span{--series:var(--sun)}
+#study-key span:nth-child(2),#study-bars span:nth-child(2){--series:var(--mint)}
+#study-key span:nth-child(3),#study-bars span:nth-child(3){--series:#ff938b}
+#study-summary{margin-bottom:0}
+#study-plot{margin-top:1.2rem}
+.study-axis{display:grid;grid-template-columns:4ch minmax(0,1fr);gap:.6rem;font:500 .8rem var(--mono)}
+.study-axis>div:first-child{display:flex;flex-direction:column;justify-content:space-between;align-items:end}
+#study-bars{display:flex;height:176px;background:linear-gradient(#46627e,#46627e) center/100% 1px no-repeat;border-block:1px solid #46627e}
+#study-bars button{flex:1 1 0;min-width:0;gap:1px;align-items:end;position:relative;padding:0 2px;background:transparent;border-radius:0}
+#study-bars button:hover{background:#ffffff1c}
+#study-bars button[aria-pressed=true]{background:#ffffff20;box-shadow:inset 0 -2px white}
+#study-bars button[aria-pressed=true]::after{content:'';position:absolute;bottom:-7px;border:4px solid transparent;border-top:4px solid white}
+#study-bars span{flex:1;min-width:0;max-width:40px;min-height:2px;background:var(--series);border-radius:3px 3px 0 0}
+#study-bars .absent{max-width:10px;margin-bottom:6px;background:#b6c1ce}
+#study-bars .zero{max-width:9px;aspect-ratio:1;border:1px solid var(--series);border-radius:50%;margin-bottom:4px;background:transparent}
+#study-dates{justify-content:space-between;color:#dae4f6;font:500 .78rem var(--mono);margin:.6rem 0 0 4.6ch}
+#study-plot p{margin-bottom:0;color:#d1e0f5;font-size:.9rem}
+#study-focus:not(:empty){background:var(--paper);margin-top:.65rem;border:1px solid var(--line);border-radius:8px;padding:1rem;font-size:.96rem}
+#study-focus>*{display:block;margin:0}
+#study-focus>*+*{margin-top:.32rem}
+#study-focus div{font-variant-numeric:tabular-nums}
+#study-retry{margin-top:.8rem}
+@media(max-width:540px){
+  #study-bars button{padding:0 1px}
+  #experiments .controls label{flex-basis:100%}
+}
+@media print{
+  .study-sky{print-color-adjust:exact}
+}
