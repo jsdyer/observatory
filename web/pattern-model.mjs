@@ -7,8 +7,13 @@ const files = new Map([
   ['2026-12-26-planet-papers', ['2026-12-26','Planet Papers','Compare two names on the same tool','split']],
   ['2026-12-26-meta-webindexer', ['2026-12-26','meta-webindexer','Compare busy and quiet minutes with SemrushBot','continuous']],
   ['2026-12-26-seranking', ['2026-12-26','SERankingBacklinksBot','Zoom in on the gaps between requests','pauses']],
-  ['2026-12-26-baiduspider', ['2026-12-26','Baiduspider','Compare page requests with JSON and scripts','render']]
+  ['2026-12-26-baiduspider', ['2026-12-26','Baiduspider','Compare page requests with JSON and scripts','render']],
+  ['2026-12-26-seranking-errors', ['2026-12-26','SERankingBacklinksBot','Where do requests resume after an error?','backoff']],
+  ['2026-12-26-mj12bot', ['2026-12-26','MJ12bot','Do bursts of requests come in fixed sizes?','batches']],
+  ['2026-12-26-ahrefsbot', ['2026-12-26','AhrefsBot','Which sitemaps appear in the final second of each pass?','cutoff']],
+  ['2026-12-26-keenable-redirects', ['2026-12-26','KeenableBot','How often does a redirect lead to another request?','redirect']]
 ])
+const studyStart='2026-12-27'
 export const patterns = {
   boundary: {
     title:'Province boundary',
@@ -37,6 +42,22 @@ export const patterns = {
   render: {
     title:'Pages and files',
     rule:'Baiduspider and Baiduspider-render each make at least 20 requests that UTC day. At least 80% of the first name’s requests target pages and at least 80% of the second’s target JSON or scripts. All response codes count. Requesting a script cannot tell us whether it ran.'
+  },
+  backoff: {
+    title:'Pause after an error', from:studyStart,
+    rule:'A name makes at least 20 requests in the 15 minutes ending with a 4xx or 5xx response. Its next request appears 15 minutes to six hours later. We show the longest qualifying pause ending that UTC day. Silence does not prove the error caused it.'
+  },
+  batches: {
+    title:'Similar bursts', from:studyStart,
+    rule:'Look for at least three completed bursts of 40 or more requests. More than two minutes of silence separates bursts. The largest has at most 10% more requests than the smallest. We keep the group with the most bursts, then the most requests.'
+  },
+  cutoff: {
+    title:'Same stopping point', from:studyStart,
+    rule:'At least two passes include the same child sitemap in their final second. We cannot order requests within that second. Each starts with a successful GET of the sitemap index, reaches at least 20 distinct child sitemaps with successful GETs and closes after more than two minutes without a sitemap request.'
+  },
+  redirect: {
+    title:'Redirect pairs', from:studyStart,
+    rule:'At least 50 GET requests for tool paths without a trailing slash receive a 301, 302, 303, 307 or 308. At least 80% pair with a 200 GET for that path plus a slash under the same name in the same second or the next two. We pair observations one to one before sample weighting. Timing alone cannot identify the client.'
   }
 }
 export const tools = {
@@ -51,6 +72,7 @@ const known = new Set([
   'OAI-SearchBot','PerplexityBot','RiverBot','SemrushBot','ShapBot'
 ])
 const rhythmNames = new Set([...known,'meta-webindexer','SERankingBacklinksBot','Baiduspider','Baiduspider-render'])
+const studyNames = new Set([...rhythmNames,'MJ12bot','AhrefsBot'])
 const DAY=86400000
 const dayOf = time=>new Date(time).toISOString().slice(0,10)
 const integer = (value,min,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(value)&&value>=min&&value<=max
@@ -67,10 +89,18 @@ function released(day,last) {
 }
 const key = s=>[s.kind,s.family,s.other,s.tool].join('|')
 
-function checkSignal(signal) {
+function checkSignal(signal,day) {
   fields(signal,['kind','family','other','tool','volume','metric'])
   const {kind,family,other,tool,volume,metric}=signal
   need(typeof kind==='string' && Object.hasOwn(patterns,kind))
+  if(patterns[kind].from) {
+    need(day>=patterns[kind].from && tool===null && other===null && studyNames.has(family))
+    if(kind==='backoff')need(integer(volume,20) && integer(metric,900,21600))
+    else if(kind==='batches')need(integer(metric,3) && integer(volume,40*metric))
+    else if(kind==='cutoff')need(integer(metric,2) && integer(volume,20*metric))
+    else need(kind==='redirect' && integer(volume,50) && [80,90,100].includes(metric))
+    return
+  }
   if(kind==='continuous'||kind==='pauses') {
     need(tool===null && other===null && rhythmNames.has(family))
     if(kind==='continuous') need(integer(metric,720,1440) && integer(volume,720,metric) && volume*100>=metric*99)
@@ -111,7 +141,7 @@ export function archive(packet,now=Date.now()) {
     dates.add(row.day)
     const keys=new Set()
     for(const sig of row.signals) {
-      checkSignal(sig)
+      checkSignal(sig,row.day)
       need(!keys.has(key(sig)))
       keys.add(key(sig))
     }
@@ -136,16 +166,20 @@ export function timeline(days,end,kind='',family='') {
   for(let i=13;i>=0;i--) {
     const day=dayOf(Date.parse(end)-DAY*i)
     if(day<days[0].day)continue
-    const row=byDate.get(day)
+    // The original replays predate automated checks. Never count earlier
+    // releases as clean results. The fictional calendar is separate.
+    const from=patterns[kind]?.from
+    const beforeStart=!!from && day>='2026-12-25' && day<from
+    const row=beforeStart?undefined:byDate.get(day)
     const signals=(row?.signals??[]).filter(s=>(!kind||kind===s.kind)&&(!family||family===s.family||family===s.other))
     for(const s of signals) {
       const id=key(s)
       if(!occurrences.has(id))occurrences.set(id,[])
       occurrences.get(id).push(day)
     }
-    rows.push({day,row,signals})
+    rows.push({day,row,signals,beforeStart})
   }
-  return rows.map(({day,row,signals})=>({day,row,signals:signals.map(s=>({...s,dates:occurrences.get(key(s))}))}))
+  return rows.map(({day,row,signals,beforeStart})=>({day,row,beforeStart,signals:signals.map(s=>({...s,dates:occurrences.get(key(s))}))}))
 }
 
 export function families(days,kind) {
@@ -178,6 +212,10 @@ export function example() {
     if(i%4===2)add('continuous','Swift',null,1440-i,1440)
     if(i%5===2)add('pauses','Pipit',null,54+i,57+i)
     if(i%6===2)add('render','Finch',null,320+i*12,70,'Finch-render')
+    if(i%6===1)add('backoff','Robin',null,45+i,1460+10*i)
+    if(i%5===1)add('batches','Skylark',null,300+3*i,4)
+    if(i%4===2)add('cutoff','Heron',null,130+i,2)
+    if(i%3===0)add('redirect','Owl',null,80+i,90)
     days.push({day:'2000-01-'+String(i+1).padStart(2,'0'),sampled:i===9,partial:i===0,signals})
   }
   return days

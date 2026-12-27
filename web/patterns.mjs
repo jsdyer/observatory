@@ -34,6 +34,10 @@ const countText=s=>{
   if (s.kind==='sitemap')return num(s.volume)+' distinct records. Coverage inside the sitemap exceeded coverage outside by '+band(s.metric)+'.'
   if (s.kind==='continuous')return 'Requests appeared in '+num(s.volume)+' of '+num(s.metric)+' observed minutes. '+plural(s.metric-s.volume,'minute')+' without a recorded request.'
   if (s.kind==='pauses')return 'Two gaps without recorded requests lasted '+num(s.volume)+' and '+num(s.metric)+' minutes. Activity resumed after each.'
+  if (s.kind==='backoff')return num(s.volume)+' requests in the 15 minutes ending with an error. The longest pause that followed lasted '+Math.floor(s.metric/60)+' min '+(s.metric%60)+' s.'
+  if (s.kind==='batches')return num(s.metric)+' similar bursts totalled '+num(s.volume)+' requests. The largest was within 10% of the smallest.'
+  if (s.kind==='cutoff')return num(s.metric)+' passes included the same child sitemap in their final second. They covered '+num(s.volume)+' child sitemaps, counting each once per pass.'
+  if (s.kind==='redirect')return (s.metric===100?'100%':s.metric+'% to under '+(s.metric+10)+'%')+' of '+num(s.volume)+' redirects paired with a successful request for the path plus a slash within two seconds.'
   if (s.kind==='render')return num(s.volume)+' requests across both names. The share targeting pages was higher for '+s.family+' than for '+s.other+' by '+band(s.metric)+'.'
   return num(s.volume)+' successful requests in one 15-minute block. '+s.family+' sent a greater share to the homepage than '+s.other+'. The difference was '+band(s.metric)+'.'
 }
@@ -46,9 +50,9 @@ export function mountPatterns() {
     kind.add(new Option(p.title,key))
     $('rules').append(el('b',p.title),el('p',p.rule))
   }
-  $('rules').append(el('p','Coverage compares distinct record pages with successful GETs against directory lists fixed on December 25, 2026. Reported names can be shared by several machines. Where Cloudflare samples traffic, request totals use sample weights and some pages may be missing. Homepage requests can have different query strings, which the study omits.','note'))
+  $('rules').append(el('p','Coverage compares distinct record pages with successful GETs against directory lists fixed on December 25, 2026. Reported names can be shared by several machines. Where Cloudflare samples traffic, some pages may be missing. Request totals use sample weights except when matching redirects. Homepage requests can have different query strings, which the study omits.','note'))
   function show(index,focus=false) {
-    const {day,row,signals}=rows[index]
+    const {day,row,signals,beforeStart}=rows[index]
     for(const [i,b] of [...dates.children].entries()){
       b.setAttribute('aria-pressed',String(i===index))
       b.tabIndex=i===index?0:-1
@@ -57,7 +61,7 @@ export function mountPatterns() {
     const detail=$('detail')
     detail.replaceChildren(el('h3',day+' UTC'))
     if(!row) {
-      detail.append(el('p','No archive for this date. We cannot tell which patterns occurred.'))
+      detail.append(el('p',beforeStart?'This case was studied before the automatic check began. Earlier dates are excluded from this comparison.':'No archive for this date. We cannot tell which patterns occurred.'))
       return
     }
     if(status(row))detail.append(el('p',status(row)+' · Some observations may be missing.','note'))
@@ -88,12 +92,20 @@ export function mountPatterns() {
     const available=rows.filter(r=>r.row).length
     const hits=rows.filter(r=>r.signals.length).length
     const total=rows.length
-    $('summary').textContent=rows[0].day+' to '+end.value+' UTC · Matches on '+hits+' of '+plural(available,demo?'example date':'published date')+
-      (available<total?' · '+(total-available)+' missing':'')
-    dates.replaceChildren(...rows.map(({day,row,signals},i)=>{
+    const early=rows.filter(r=>r.beforeStart).length
+    const missing=total-available-early
+    const definition=patterns[kind.value]
+    $('guide').hidden=!definition
+    $('guide').textContent=definition?.rule||''
+    if(!demo && definition?.from && rows[0].day<=definition.from)
+      $('guide').textContent+=' This check began partway through '+definition.from+' UTC.'
+    $('summary').textContent=rows[0].day+' to '+end.value+' UTC · '+
+      (available?'Matches on '+hits+' of '+plural(available,demo?'example date':'published date'):'No published checks for this selection')+
+      (early?' · '+early+' before monitoring':'')+(missing?' · '+missing+' missing':'')
+    dates.replaceChildren(...rows.map(({day,row,signals,beforeStart},i)=>{
       const btn=button(null,()=>show(i))
       const n=signals.length
-      const text=!row?'Missing date':!n?'No match':plural(n,'match','matches')
+      const text=beforeStart?'Before monitoring':!row?'Missing date':!n?'No match':plural(n,'match','matches')
       btn.className=!row?'pt-missing':n?'pt-hit':'pt-empty'
       btn.setAttribute('aria-label',day+' UTC · '+text+(row&&status(row)?' · '+status(row):''))
       btn.append(el('span',short(day)),el('b',!row?'–':n?num(n):'○'))
@@ -170,6 +182,11 @@ export function mountPatterns() {
       $('retry').disabled=false
       $('demo').disabled=false
     }
+  }
+  $('jump').onclick=()=>{
+    const target=$('board').hidden?$('demo'):kind
+    target.focus({preventScroll:true})
+    $('status').scrollIntoView({block:'start'})
   }
   kind.onchange=listNames
   family.onchange=end.onchange=render

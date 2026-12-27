@@ -201,10 +201,11 @@
         <section id="patterns" hidden aria-labelledby="pt-title">
           <div class="eyebrow">12 / Crawler case files · Delayed results</div>
           <h2 id="pt-title">Did it happen again?</h2>
-          <p class="lead">Which crawlers show up nearly every minute? Do the same gaps turn up again? Pick a date to explore seven patterns in crawler requests.</p>
+          <p class="lead">What happens after a crawler hits an error? Do its bursts come in similar sizes? Explore 11 patterns over time.</p>
           <div id="pt-files" hidden>
             <h3>Inside the case files</h3>
             <p class="note">Open a case to replay its original observations in Robot Watch. Choose Compare to find other dates that matched the same rule. A case can span a different interval from the daily check.</p>
+            <button type="button" id="pt-jump">Jump to the calendar ↓</button>
             <div id="pt-links"></div>
           </div>
           <div class="pt-sky">
@@ -218,9 +219,10 @@
                 <label>Reported name<select id="pt-family"></select></label>
                 <label>Through · UTC<select id="pt-end"></select></label>
               </div>
+              <p id="pt-guide" hidden></p>
               <p id="pt-summary" role="status"></p>
               <div id="pt-days" role="group" aria-label="Choose a date for details. Use the arrow keys to move by day."></div>
-              <p class="pt-key">Dates use month/day. Numbers count matches, rings mark dates with no match and dashes mark missing dates.</p>
+              <p class="pt-key">Dates use month/day. Numbers count matches. Rings mark dates with no match. Dashes mean missing coverage, including dates before the selected rule began.</p>
             </div>
             <div class="pt-actions">
               <button id="pt-retry" type="button" hidden>Check for updates</button>

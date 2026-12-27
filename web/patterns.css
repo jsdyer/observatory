@@ -25,6 +25,9 @@
 .pt-recur{border-top:1px solid var(--line);margin-top:.85rem;padding-top:.85rem;font-size:.92rem;color:#384f6b}
 .pt-recur button{background:#e2edf9;color:#23497f;padding:.45rem .75rem;font:650 .92rem var(--mono)}
 .pt-recur [aria-pressed=true]{background:var(--ink);color:white}
+#pt-jump{margin:0 0 .9rem}
+#pt-guide{margin:.9rem 0 0;padding-left:.8rem;border-left:3px solid var(--mint);font-size:.93rem;color:#dae6f3}
+#pt-status{scroll-margin-top:1.5rem}
 #pt-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.8rem}
 .pt-file{display:flex;flex-direction:column;gap:.3rem;border-left:5px solid var(--sea)}
 #pt-links a{display:grid;gap:.3rem;text-decoration:none;color:var(--ink);margin-bottom:auto}
@@ -48,5 +51,5 @@
 }
 @media print{
  .pt-sky,.pt-file,.pt-detail{print-color-adjust:exact;break-inside:avoid}
- .pt-actions{display:none}
+ .pt-actions,#pt-jump{display:none}
 }

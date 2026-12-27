@@ -12,14 +12,14 @@ const split={kind:'split',family:'Common Crawl',other:'Googlebot',tool:'lightkee
 
 test('each case waits a full day beyond its final UTC date and can only use a reviewed destination',()=>{
   const first={day:'2026-12-25',id:'2026-12-25-shapbot',href:'https://example.org',private:true}
-  const later=['perplexitybot','riverbot','planet-papers','meta-webindexer','seranking','baiduspider'].map(name=>({day:'2026-12-26',id:'2026-12-26-'+name}))
+  const later=['perplexitybot','riverbot','planet-papers','meta-webindexer','seranking','baiduspider','seranking-errors','mj12bot','ahrefsbot','keenable-redirects'].map(name=>({day:'2026-12-26',id:'2026-12-26-'+name}))
   assert.throws(()=>archive(packet([],[first]),mid-1))
   const [item]=archive(packet([],[first]),mid).cases
   assert.equal(item.href,'/robotwatch/cases/'+first.id+'/')
   assert.ok(!Object.hasOwn(item,'private'))
   assert.throws(()=>archive(packet([],later),mid+DAY-1))
   const {cases}=archive(packet([],[first,...later]),mid+DAY)
-  assert.equal(cases.length,7)
+  assert.equal(cases.length,11)
   for(const entry of later){
     assert.throws(()=>archive(packet([],[entry]),mid+DAY-1))
     assert.ok(cases.some(c=>c.href==='/robotwatch/cases/'+entry.id+'/'))
@@ -83,8 +83,37 @@ test('repeat matches preserve tool, direction, date gaps and either member of th
 
 test('two-week window stays bounded across long gaps and examples never enter the archive',()=>{
   const sample=example()
-  assert.equal(new Set(sample.flatMap(d=>d.signals.map(s=>s.kind))).size,7)
+  assert.equal(new Set(sample.flatMap(d=>d.signals.map(s=>s.kind))).size,11)
   assert.throws(()=>archive(packet(sample),mid))
   assert.equal(timeline(sample,sample.at(-1).day).length,14)
   assert.equal(timeline([dated('2026-12-25'),dated('2027-01-20')],'2027-01-20')[0].day,'2027-01-07')
+})
+
+test('error pauses, grouped bursts, sitemap passes and redirect pairs keep distinct units and names',()=>{
+  const valid=[
+    {...rhythm,kind:'backoff',family:'SERankingBacklinksBot',volume:20,metric:900},
+    {...rhythm,kind:'batches',family:'MJ12bot',volume:120,metric:3},
+    {...rhythm,kind:'cutoff',family:'AhrefsBot',volume:40,metric:2},
+    {...rhythm,kind:'redirect',family:'KeenableBot',volume:50,metric:80}
+  ]
+  const validate=(signals,day='2026-12-27')=>archive(packet([dated(day,signals)]),mid+2*DAY).days
+  assert.deepEqual(validate(valid)[0].signals,valid)
+  const [error,bursts,passes,redirect]=valid
+  validate([{...error,metric:21600},{...redirect,metric:100},{...passes,family:'Baiduspider-render'}])
+  for(const hit of valid){
+    assert.throws(()=>validate([hit],'2026-12-26'))
+    assert.throws(()=>validate([hit,hit]))
+    for(const patch of [{volume:hit.volume-1},{metric:hit.metric-1},{metric:hit.metric+0.5},
+      {tool:'lakeprofiles'},{other:'Googlebot'},{family:'SofyaBot'},{volume:100.5}]){
+      assert.throws(()=>validate([{...hit,...patch}]))
+    }
+  }
+  for(const bad of [{...error,metric:21601},{...bursts,metric:4},{...passes,metric:3},
+    {...redirect,metric:95},{...redirect,metric:110},{...rhythm,family:'MJ12bot'},
+    {...rhythm,kind:'continuous',family:'AhrefsBot',metric:1200,volume:1200}])assert.throws(()=>validate([bad]))
+  const rows=timeline([...validate([],'2026-12-25'),...validate([],'2026-12-26'),...validate(valid)],'2026-12-27','batches')
+  assert.equal(rows.filter(r=>r.row).length,1)
+  assert.deepEqual(rows.map(r=>r.beforeStart),[true,true,false])
+  assert.equal(rows.at(-1).signals[0].family,'MJ12bot')
+  assert.equal(timeline(example(),'2000-01-14','backoff').filter(r=>r.beforeStart).length,0)
 })
