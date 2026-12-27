@@ -1,0 +1,46 @@
+/* Keep the sky visible above the two readings and the other experiments nearby. */
+.night header{height:auto;min-height:46px}
+.night .hero{padding:.85rem 0 1.3rem}
+.night h1{max-width:100%;font-size:clamp(2rem,4.8vw,3rem);margin:0 0 .25rem}
+.night .launch{gap:.5rem}
+.night .launch a,.night .launch button{font-size:.9rem;padding:.3rem .75rem}
+.night .hero [data-coolcode-commitments]{margin:0}
+cc-finder:not([hidden]) ~ .night .brand{display:none}
+#traffic-clock{min-height:0;margin:1rem 0 .4rem;color:var(--paper);background:var(--night);border-radius:1.1rem;padding:clamp(1rem,2.5vw,1.6rem);display:grid;grid-template-columns:1.3fr 1fr;gap:2rem;align-items:center}
+#traffic-clock .eyebrow{color:var(--mint);font-size:.8rem;margin:0;letter-spacing:.03em}
+#traffic-clock h2{color:white;font:700 clamp(1.5rem,3.2vw,2.35rem)/1.18 Georgia,serif;letter-spacing:-.03em;margin:.35rem 0 .55rem}
+.clock-chart [id^="clock-"]>div:first-child{display:grid;grid-template-columns:1fr 1.55fr 1fr;align-items:baseline;font-size:1.06rem;gap:.25rem;font-variant-numeric:tabular-nums}
+.clock-chart span{color:#c6d9eb;font-size:.93rem}
+.clock-chart strong{text-align:right;font-size:1.24rem}
+.clock-track{height:.8rem;background:#30445b;border-radius:2px;overflow:hidden;margin:.18rem 0 .65rem}
+.clock-track i{display:block;height:100%;background:var(--sun)}
+#clock-GB i{background:var(--mint)}
+#clock-switch{display:flex;gap:.45rem}
+#clock-switch button{flex:1;padding:.45rem .35rem;border:1px solid #92a9c3;background:#183858}
+#clock-switch [aria-pressed=true]{color:var(--night);background:white;border-color:white}
+.clock-controls label{display:block;margin-top:.6rem}
+.clock-controls output{float:right;font:700 1rem var(--mono)}
+#clock-slider{margin:0;accent-color:var(--sun);cursor:pointer}
+.clock-controls p,.clock-controls small{margin:0;color:#dae7f6;font-size:.89rem}
+#traffic-clock a{color:var(--mint)}
+#traffic-clock :focus-visible{outline-color:var(--sun)}
+#clock-week{display:block;font-size:1rem;font-weight:700;padding:.55rem 0}
+.clock-controls small{display:block;font-size:.8rem}
+@media(max-width:800px){
+  #traffic-clock{grid-template-columns:minmax(0,1fr);gap:.4rem;margin-top:.75rem}
+  .night .hero{padding:.8rem 0}
+  .night .launch{gap:.25rem}
+  .night .launch button,.night .launch a{font-size:.84rem;padding-inline:.45rem}
+  .night{background-size:auto 100%;background-position:75% center}
+  .night::before{display:block;content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--night),#0c213b99 70%,#0c213b33);z-index:-1}
+  cc-finder:not([hidden]) ~ .night header{display:none}
+  .clock-chart [id^="clock-"]>div:first-child{font-size:.94rem}
+  .clock-chart span{font-size:.8rem}
+  .clock-chart strong{font-size:1.05rem}
+  #traffic-clock .eyebrow{font-size:.72rem}
+  #clock-switch button{font-size:.87rem}
+}
+@media print{
+  #traffic-clock,#traffic-clock h2,#traffic-clock a,#traffic-clock .eyebrow,.clock-chart span,.clock-controls p,.clock-controls small{color:black;background:white}
+  #clock-switch,.clock-controls label{display:none}
+}

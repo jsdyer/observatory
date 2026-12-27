@@ -267,7 +267,13 @@ function network(s) {
     function goTo(fn){slider.value=Math.max(0,values.indexOf(fn(...observed)));read()}
     $('#quiet').onclick=()=>goTo(Math.min)
     $('#busy').onclick=()=>goTo(Math.max)
-    if(!slider.dataset.ready){goTo(Math.min);slider.dataset.ready='1'}
+    if(!slider.dataset.ready){
+      const target=new URLSearchParams(location.search).get('hour')
+      const pinned=hours.findIndex(h=>h.at===target)
+      if(pinned>=0){slider.value=pinned;read()}
+      else goTo(Math.min)
+      slider.dataset.ready='1'
+    }
     else read()
   }
   $('#measure').onchange=$('#country').onchange=plot

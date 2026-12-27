@@ -5,8 +5,13 @@
 A public field notebook about running CoolCode. Explore the work behind one request, a missing page or a whole catalogue. The examples and the production measurements are deliberately labelled separately.
 
 <!-- coolcode:guide -->
+At 5 am in Toronto on Christmas Eve 2026, Canadian web traffic was at 34.9% of its weekly peak and the UK was at 78.2% of its own. Select 10 pm to see the lead reverse. Drag the clock through the day or follow the selected hour to the weekly chart. Each country has its own scale.
 Choose Crawler case files to see which patterns returned across 14 UTC days. Select a day to inspect the reported names and follow a published case to its interactive replay.
 <!-- /coolcode:guide -->
+
+## Christmas Eve traffic clock
+
+The builder matches Canada and the UK at each UTC hour of December 24 in Toronto. It uses the bundled December 25 Cloudflare Radar capture, independent of the changing field log. All 24 pairs must be present. The clock shows Toronto and London dates and rounds to one decimal place before comparing. Each percentage uses that country’s own seven-day maximum. These are relative HTTP traffic levels, neither visitor counts nor CoolCode traffic. For a new example, review the archived file and local day in scripts/traffic_clock.py, labels, test observations and one-tap hours in web/clock.mjs. Rebuild and verify the linked week at both hours before publishing.
 
 ## Crawler case files
 

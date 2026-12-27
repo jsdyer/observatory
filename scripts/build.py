@@ -8,6 +8,7 @@ import shutil
 import tempfile
 from urllib.parse import urlsplit
 
+from traffic_clock import render_clock
 from navigation import finish_navigation
 from search_metadata import add_search_metadata
 
@@ -109,6 +110,8 @@ def build(root=ROOT):
         shutil.copytree(web, stage)
         index = stage / "index.html"
         page = index.read_text(encoding="utf-8")
+        if "<!-- traffic clock -->" in page:
+            page = page.replace("<!-- traffic clock -->", render_clock(web))
         common = read_common_pages(root)
         links = ' · '.join(f'<a href="./{entry["slug"]}/">{escape(entry["title"])}</a>' for entry in common)
         marker = "<!-- common-use-links -->"

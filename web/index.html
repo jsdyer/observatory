@@ -11,10 +11,12 @@
   <link rel="stylesheet" href="./reading.css">
   <link rel="stylesheet" href="./experiments.css">
   <link rel="stylesheet" href="./patterns.css">
-  <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./app.mjs?v=clock"></script>
   {{VISIT_COUNTER}}
 <link rel="stylesheet" href="./behaviour.css">
 <script type="module" src="./behaviour.mjs"></script>
+<link rel="stylesheet" href="./clock.css">
+<script type="module" src="./clock.mjs"></script>
 </head>
 <body data-tool-id="{{TOOL_ID}}">
   <a class="skip" href="#main">Skip to experiments</a>
@@ -26,14 +28,13 @@
       </nav>
     </header>
     <div class="hero wrap">
-      <div class="eyebrow"><i></i> Inside a working website</div>
       <h1>{{TITLE}}</h1>
-      <p class="intro">What happens when nobody’s looking? Follow a lost robot, replay a busy day or see the internet wake up.</p>
       <div class="launch"><a class="go" href="#detective">Solve a mystery <span>↓</span></a><button type="button" id="surprise">Surprise me <span aria-hidden="true">→</span></button></div>
-      {{COMMITMENTS}}
+
     </div>
   </div>
   <main id="main" class="wrap">
+    <!-- traffic clock -->
     <div class="strip">
       <div><span class="eyebrow">Observing</span> <b>coolcode.ca</b></div>
       <div><label for="day">Field log <span>· UTC</span></label> <select id="day" disabled><option>Loading…</option></select> <a id="snapshot" href="#archive">Sources</a></div>
@@ -244,6 +245,7 @@
     </div>
     <!-- common-use-links -->
   </main>
-  <footer><div class="wrap"><div>Part of <a href="https://coolcode.ca/">CoolCode.ca</a> · {{ISSUE_LINK}}</div><a href="{{SOURCE_URL}}">Source and methods</a></div></footer>
+  <footer><div class="wrap"><div>Part of <a href="https://coolcode.ca/">CoolCode.ca</a> · {{ISSUE_LINK}}</div><a href="{{SOURCE_URL}}">Source and methods</a></div>{{COMMITMENTS}}
+</footer>
 </body>
 </html>
