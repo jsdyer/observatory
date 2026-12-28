@@ -11,8 +11,13 @@ const files = new Map([
   ['2026-12-26-seranking-errors', ['2026-12-26','SERankingBacklinksBot','Where do requests resume after an error?','backoff']],
   ['2026-12-26-mj12bot', ['2026-12-26','MJ12bot','Do bursts of requests come in fixed sizes?','batches']],
   ['2026-12-26-ahrefsbot', ['2026-12-26','AhrefsBot','Which sitemaps appear in the final second of each pass?','cutoff']],
-  ['2026-12-26-keenable-redirects', ['2026-12-26','KeenableBot','How often does a redirect lead to another request?','redirect']]
+  ['2026-12-26-keenable-redirects', ['2026-12-26','KeenableBot','How often does a redirect lead to another request?','redirect']],
+  ['2026-12-28-airport-gap', ['2026-12-28','SE Ranking & MirendilBot','Which airports appeared outside the sitemap?','outside']],
+  ['2026-12-27-ix-ledger', ['2026-12-27','GPTBot','How much of one crawler’s traffic went to IX Ledger?','focus']],
+  ['2026-12-28-sitemap-clock', ['2026-12-28','SeltzSitemapFetcher & AhrefsBot','Compare the start times of two sitemap crawls','clock']],
+  ['2026-12-27-browser-tasks', ['2026-12-27','CoolCode checks','How many requests come from testing the site?','self']]
 ])
+const watchStart='2026-12-28'
 const studyStart='2026-12-27'
 export const patterns = {
   boundary: {
@@ -44,20 +49,36 @@ export const patterns = {
     rule:'Baiduspider and Baiduspider-render each make at least 20 requests that UTC day. At least 80% of the first name’s requests target pages and at least 80% of the second’s target JSON or scripts. All response codes count. Requesting a script cannot tell us whether it ran.'
   },
   backoff: {
-    title:'Pause after an error', from:studyStart,
+    title:'Pause after an error', from:studyStart,partialStart:true,
     rule:'A name makes at least 20 requests in the 15 minutes ending with a 4xx or 5xx response. Its next request appears 15 minutes to six hours later. We show the longest qualifying pause ending that UTC day. Silence does not prove the error caused it.'
   },
   batches: {
-    title:'Similar bursts', from:studyStart,
+    title:'Similar bursts', from:studyStart,partialStart:true,
     rule:'Look for at least three completed bursts of 40 or more requests. More than two minutes of silence separates bursts. The largest has at most 10% more requests than the smallest. We keep the group with the most bursts, then the most requests.'
   },
   cutoff: {
-    title:'Same stopping point', from:studyStart,
+    title:'Same stopping point', from:studyStart,partialStart:true,
     rule:'At least two passes include the same child sitemap in their final second. We cannot order requests within that second. Each starts with a successful GET of the sitemap index, reaches at least 20 distinct child sitemaps with successful GETs and closes after more than two minutes without a sitemap request.'
   },
   redirect: {
-    title:'Redirect pairs', from:studyStart,
+    title:'Redirect pairs', from:studyStart,partialStart:true,
     rule:'At least 50 GET requests for tool paths without a trailing slash receive a 301, 302, 303, 307 or 308. At least 80% pair with a 200 GET for that path plus a slash under the same name in the same second or the next two. We pair observations one to one before sample weighting. Timing alone cannot identify the client.'
+  },
+  outside: {
+    title:'Outside the sitemap', from:watchStart,
+    rule:'The same name reaches at least 100 distinct records outside a directory’s sitemap and none inside it on a UTC day. We compare successful GETs with the fixed December 25 lists for Flight Weather, Gambling Regulator Watch and Lake Profiles. Missing requests can create a gap.'
+  },
+  focus: {
+    title:'One-tool concentration', from:watchStart, partialStart:true,
+    rule:'One tool receives at least 1,000 HTTP requests and at least 80% of all requests under one reported name that UTC day. This includes requests for files. Different searches can share a path.'
+  },
+  clock: {
+    title:'Sitemap clock', from:watchStart,
+    rule:'At least three consecutive sitemap passes start at regular intervals during a UTC day. Gaps between starts must be within a minute of the same interval, from 5 to 720 minutes. Each pass starts at the root sitemap, reaches at least 20 distinct child sitemaps and closes after over two quiet minutes.'
+  },
+  self: {
+    title:'Browser task share', from:watchStart, partialStart:true,
+    rule:'Browser tasks account for at least 10,000 requests and at least 40% of all requests labelled as CoolCode checks on the same UTC day. One test can fetch many files. These counts measure requests, and the labels can be copied.'
   }
 }
 export const tools = {
@@ -65,7 +86,11 @@ export const tools = {
   gamblingregulatorwatch:'Gambling Regulator Watch', planetpapers:'Planet Papers',
   importtrail:'Import Trail', lightkeeper:'Lightkeeper'
 }
-const populations = {flightweather:[489,2880], gamblingregulatorwatch:[186,4217], lakeprofiles:[2527,192]}
+export function toolLabel(s) {
+  if(s.tool===null)return s.kind==='rhythm'?'robots.txt':'Sitewide'
+  return s.tool==='ix-ledger'?'IX Ledger':Object.hasOwn(tools,s.tool)?tools[s.tool]:s.tool
+}
+export const populations = {flightweather:[489,2880], gamblingregulatorwatch:[186,4217], lakeprofiles:[2527,192]}
 const known = new Set([
   'Amazonbot','Amzn-SearchBot','Applebot','Bingbot','Bytespider','Claude-SearchBot','ClaudeBot',
   'Common Crawl','DuckDuckGo','GPTBot','Googlebot','Internet Archive','KeenableBot','MirendilBot',
@@ -73,6 +98,8 @@ const known = new Set([
 ])
 const rhythmNames = new Set([...known,'meta-webindexer','SERankingBacklinksBot','Baiduspider','Baiduspider-render'])
 const studyNames = new Set([...rhythmNames,'MJ12bot','AhrefsBot'])
+const watchKinds=new Set(['outside','focus','clock','self'])
+const watchNames = new Set([...studyNames,'SeltzSitemapFetcher'])
 const DAY=86400000
 const dayOf = time=>new Date(time).toISOString().slice(0,10)
 const integer = (value,min,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(value)&&value>=min&&value<=max
@@ -93,6 +120,20 @@ function checkSignal(signal,day) {
   fields(signal,['kind','family','other','tool','volume','metric'])
   const {kind,family,other,tool,volume,metric}=signal
   need(typeof kind==='string' && Object.hasOwn(patterns,kind))
+  if(watchKinds.has(kind)) {
+    need(day>=watchStart && other===null)
+    if(kind==='outside'){
+      need(watchNames.has(family) && typeof tool==='string' && Object.hasOwn(populations,tool))
+      const outside=populations[tool][1]
+      need(integer(volume,100,outside) && metric===10*Math.floor(10*volume/outside))
+    } else if(kind==='focus'){
+      need(known.has(family) && typeof tool==='string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(tool))
+      need(integer(volume,1000) && [80,90,100].includes(metric))
+    } else if(kind==='clock')need(watchNames.has(family) && tool===null && integer(volume,3) && integer(metric,5,720))
+    else need(kind==='self' && family==='CoolCode checks' && tool===null && integer(volume,10000) &&
+      integer(metric,40,100) && metric%10===0)
+    return
+  }
   if(patterns[kind].from) {
     need(day>=patterns[kind].from && tool===null && other===null && studyNames.has(family))
     if(kind==='backoff')need(integer(volume,20) && integer(metric,900,21600))
@@ -215,6 +256,10 @@ export function example() {
     if(i%6===1)add('backoff','Robin',null,45+i,1460+10*i)
     if(i%5===1)add('batches','Skylark',null,300+3*i,4)
     if(i%4===2)add('cutoff','Heron',null,130+i,2)
+    if(i%3===0)add('outside','Osprey','flightweather',260+i,0)
+    if(i%4===1)add('focus','Merlin','planetpapers',1400+i,90)
+    if(i%5===1)add('clock','Kestrel',null,4+i,60)
+    if(i%6===2)add('self','Example checks',null,15200+i,50)
     if(i%3===0)add('redirect','Owl',null,80+i,90)
     days.push({day:'2000-01-'+String(i+1).padStart(2,'0'),sampled:i===9,partial:i===0,signals})
   }

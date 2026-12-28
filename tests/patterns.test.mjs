@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {archive,band,families,example,timeline} from '../web/pattern-model.mjs'
+import {archive,band,families,example,timeline,toolLabel,patterns} from '../web/pattern-model.mjs'
 
 const mid=Date.parse('2026-12-27T00:00:00Z'), DAY=86400000
 const packet=(days=[],cases=[])=>({version:1,days,cases})
@@ -83,7 +83,7 @@ test('repeat matches preserve tool, direction, date gaps and either member of th
 
 test('two-week window stays bounded across long gaps and examples never enter the archive',()=>{
   const sample=example()
-  assert.equal(new Set(sample.flatMap(d=>d.signals.map(s=>s.kind))).size,11)
+  assert.equal(new Set(sample.flatMap(d=>d.signals.map(s=>s.kind))).size,Object.keys(patterns).length)
   assert.throws(()=>archive(packet(sample),mid))
   assert.equal(timeline(sample,sample.at(-1).day).length,14)
   assert.equal(timeline([dated('2026-12-25'),dated('2027-01-20')],'2027-01-20')[0].day,'2027-01-07')
@@ -116,4 +116,57 @@ test('error pauses, grouped bursts, sitemap passes and redirect pairs keep disti
   assert.deepEqual(rows.map(r=>r.beforeStart),[true,true,false])
   assert.equal(rows.at(-1).signals[0].family,'MJ12bot')
   assert.equal(timeline(example(),'2000-01-14','backoff').filter(r=>r.beforeStart).length,0)
+})
+
+
+test('each new comparison appears only after its own final date clears the delay',()=>{
+  const files=[
+    ['2026-12-27-ix-ledger','focus'],['2026-12-27-browser-tasks','self'],
+    ['2026-12-28-airport-gap','outside'],['2026-12-28-sitemap-clock','clock']
+  ]
+  for(const [id,kind] of files) {
+    const day=id.slice(0,10), entry={day,id,href:'https://example.org',observations:[1]}
+    const since=Date.parse(day)+2*DAY
+    assert.throws(()=>archive(packet([],[entry]),since-1))
+    const file=archive(packet([],[entry]),since).cases[0]
+    assert.equal(file.kind,kind)
+    assert.equal(file.href,'/robotwatch/cases/'+id+'/')
+    assert.ok(!('observations' in file))
+    assert.throws(()=>archive(packet([],[{...entry,day:'2026-12-26'}]),since))
+  }
+  assert.equal(Object.keys(patterns).length,15)
+})
+
+test('directory coverage, tool concentration, sitemap clock and own tests keep separate units and boundaries',()=>{
+  const outside={...rhythm,kind:'outside',family:'SERankingBacklinksBot',tool:'flightweather',volume:1440,metric:50}
+  const focus={...rhythm,kind:'focus',family:'GPTBot',tool:'ix-ledger',volume:1000,metric:80}
+  const clock={...rhythm,kind:'clock',family:'SeltzSitemapFetcher',volume:3,metric:5}
+  const self={...rhythm,kind:'self',family:'CoolCode checks',volume:10000,metric:40}
+  const valid=[outside,focus,clock,self]
+  const validate=(signals,day='2026-12-28')=>archive(packet([dated(day,signals)]),mid+3*DAY).days
+  assert.deepEqual(validate(valid)[0].signals,valid)
+  validate([{...outside,tool:'lakeprofiles',volume:192,metric:100},
+            {...outside,tool:'gamblingregulatorwatch',volume:100,metric:0},
+            {...clock,metric:720},{...self,metric:100},{...focus,tool:'test-2',metric:90}])
+  assert.equal(toolLabel(focus),'IX Ledger')
+  assert.equal(toolLabel({...focus,tool:'another-new-tool'}),'another-new-tool')
+  assert.equal(toolLabel({...focus,tool:'constructor'}),'constructor')
+  for(const hit of valid){
+    assert.throws(()=>validate([hit],'2026-12-27'))
+    assert.throws(()=>validate([hit,hit]))
+    for(const patch of [{other:'Googlebot'},{family:'SofyaBot'},{metric:hit.metric-1},{volume:hit.volume-1},
+      {volume:hit.volume+0.5},{metric:hit.metric+0.5},{private:true}])
+      assert.throws(()=>validate([{...hit,...patch}]))
+    const rows=timeline([dated('2026-12-27'),...validate(valid)],'2026-12-28',hit.kind)
+    assert.deepEqual(rows.map(r=>r.beforeStart),[true,false])
+    assert.equal(rows[1].signals[0].family,hit.family)
+    assert.equal(timeline(example(),'2000-01-14',hit.kind).filter(r=>r.beforeStart).length,0)
+  }
+  for(const patch of [{tool:'../private'},{tool:'Uppercase'},{tool:'a'.repeat(81)},{tool:'-one'},
+    {tool:null},{tool:['x']},{family:'AhrefsBot'},{family:'CoolCode checks'},{metric:85}])
+    assert.throws(()=>validate([{...focus,...patch}]))
+  for(const invalid of [{...outside,volume:2881,metric:100},{...outside,volume:99,metric:0},
+    {...outside,tool:'ix-ledger'},{...outside,metric:0},{...self,tool:'flightweather'},
+    {...self,family:'Bingbot'},{...self,metric:110},{...clock,metric:721},{...clock,tool:'flightweather'}])
+    assert.throws(()=>validate([invalid]))
 })

@@ -1,5 +1,5 @@
 """Test the built app at a project URL, including archive loss and phone sizes."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -22,6 +22,12 @@ def check(page, url, screenshots, width, live=False):
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_default_timeout(12000)
+    if not live:
+        # The bundled release is an immutable fixture, so exercise its UTC
+        # freshness boundary independently of the date CI happens to run.
+        checked=json.loads((ROOT/'web/data/latest.json').read_text())['checked']
+        captured=datetime.fromisoformat(checked.replace('Z','+00:00'))
+        page.clock.set_fixed_time(captured)
     page.goto(url,wait_until='domcontentloaded')
     loc=page.locator
     expect(loc('#day')).to_be_enabled()
@@ -101,6 +107,10 @@ def check(page, url, screenshots, width, live=False):
     expect(loc('#changes')).to_be_visible()
     assert not errors,errors
     if live: return
+    page.clock.set_fixed_time(captured+timedelta(hours=49))
+    page.goto(url)
+    expect(loc('#notice')).to_have_text('The latest snapshot is more than two days old.')
+    page.goto(url+'?day=2026-12-25#changes')
     studies='**/robotwatch/data/studies.json'
     catalog=dict(version=1,airport=dict(date='2026-01-01',listed=40,unlisted=50),cards=24,days=[])
     page.route(studies,lambda r:r.fulfill(json=catalog))
@@ -268,10 +278,12 @@ def check_patterns(browser, url, screenshots, width):
     page.select_option('#pt-end','2000-01-03')
     expect(loc('#pt-days button')).to_have_count(3)
     for kind,name in [('continuous','Swift'),('pauses','Pipit'),('render','Finch and Finch-render'),
-                      ('backoff','Robin'),('batches','Skylark'),('cutoff','Heron'),('redirect','Owl')]:
+                      ('backoff','Robin'),('batches','Skylark'),('cutoff','Heron'),('redirect','Owl'),
+                      ('outside','Osprey'),('clock','Kestrel'),('focus','Merlin'),('self','Example checks')]:
         page.select_option('#pt-kind',kind)
         expect(loc('#pt-detail')).to_contain_text(name)
         expect(loc('#pt-links a')).to_have_count(0)
+        expect(loc('#pt-detail a')).to_have_count(0)
     assert len(requests)==1
     page.click('#pt-demo')
     expect(loc('#pt-board')).to_be_hidden()
@@ -283,6 +295,11 @@ def check_patterns(browser, url, screenshots, width):
                ('seranking-errors','backoff','32 min 6 s'),('mj12bot','batches','3 similar bursts'),
                ('ahrefsbot','cutoff','3 passes included'),('keenable-redirects','redirect','80% to under 90%')]
     packet['cases'].extend(dict(id='2026-12-26-'+slug,day='2026-12-26') for slug,_,_ in new_files)
+    watch_files=[('2026-12-28-airport-gap','outside','Flight Weather','1,440 of 2,880 unlisted'),
+                 ('2026-12-27-ix-ledger','focus','IX Ledger','1,800 HTTP requests'),
+                 ('2026-12-28-sitemap-clock','clock','Sitewide','about 180 minutes apart'),
+                 ('2026-12-27-browser-tasks','self','Sitewide','15,000 browser task requests')]
+    packet['cases'].extend(dict(id=case,day=case[:10]) for case,_,_,_ in watch_files)
     packet['days']=[dict(day='2032-01-0'+str(i),sampled=True,partial=i==1,signals=[
         dict(kind='rhythm',family='ClaudeBot',other=None,tool=None,volume=45,metric=30),
         dict(kind='boundary',family='Bingbot',other=None,tool='lakeprofiles',volume=540,metric=80),
@@ -294,15 +311,19 @@ def check_patterns(browser, url, screenshots, width):
         dict(kind='backoff',family='SERankingBacklinksBot',other=None,tool=None,volume=120,metric=1926),
         dict(kind='batches',family='MJ12bot',other=None,tool=None,volume=240,metric=3),
         dict(kind='cutoff',family='AhrefsBot',other=None,tool=None,volume=340,metric=3),
-        dict(kind='redirect',family='KeenableBot',other=None,tool=None,volume=80,metric=80)
+        dict(kind='redirect',family='KeenableBot',other=None,tool=None,volume=80,metric=80),
+        dict(kind='outside',family='SERankingBacklinksBot',other=None,tool='flightweather',volume=1440,metric=50),
+        dict(kind='focus',family='GPTBot',other=None,tool='ix-ledger',volume=1800,metric=90),
+        dict(kind='clock',family='SeltzSitemapFetcher',other=None,tool=None,volume=4,metric=180),
+        dict(kind='self',family='CoolCode checks',other=None,tool=None,volume=15000,metric=50)
     ] if i%2 else []) for i in [1,2,4,5,6,7,8]]
     page.click('#pt-retry')
-    expect(loc('#pt-links a')).to_have_count(8)
+    expect(loc('#pt-links a')).to_have_count(12)
     expect(loc('#pt-links a').last).to_have_attribute('href','/robotwatch/cases/2026-12-25-shapbot/')
     expect(loc('#pt-links img')).to_have_count(0)
     expect(loc('#pt-detail')).to_contain_text('2032-01-07')
     expect(loc('#pt-detail')).to_contain_text('Sampled')
-    expect(loc('.pt-detail')).to_have_count(11)
+    expect(loc('.pt-detail')).to_have_count(15)
     expect(loc('#pt-summary')).to_contain_text('3 of 7 published dates')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     loc('#patterns').screenshot(path=screenshots/f'patterns-{width}.png')
@@ -318,6 +339,18 @@ def check_patterns(browser, url, screenshots, width):
         expect(loc('#pt-detail')).to_contain_text(evidence)
         expect(loc('#pt-detail')).to_contain_text('Same pattern on 3 dates')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    for case,kind,scope,evidence in watch_files:
+        href='/robotwatch/cases/'+case+'/'
+        link=loc('a[href="'+href+'"]')
+        loc('.pt-file').filter(has=link).locator('button').click()
+        expect(loc('#pt-kind')).to_have_value(kind)
+        expect(loc('#pt-guide')).to_be_visible()
+        expect(loc('.pt-detail')).to_have_count(1)
+        expect(loc('#pt-detail')).to_contain_text(scope)
+        expect(loc('#pt-detail')).to_contain_text(evidence)
+        expect(loc('#pt-detail')).to_contain_text('Same pattern on 3 dates')
+        expect(loc('#pt-detail a')).to_have_attribute('href',href)
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     loc('#pt-links button').last.click()
     expect(loc('#pt-kind')).to_have_value('sitemap')
     expect(loc('#pt-detail')).to_contain_text('Flight Weather')
@@ -329,7 +362,7 @@ def check_patterns(browser, url, screenshots, width):
     packet['cases'].append(dict(id='unapproved',day='2026-12-26'))
     page.click('#pt-retry')
     expect(loc('#pt-status')).to_contain_text('Keeping')
-    expect(loc('#pt-links a')).to_have_count(8)
+    expect(loc('#pt-links a')).to_have_count(12)
     page.reload()
     expect(loc('#pt-status')).to_contain_text('unavailable')
     expect(loc('#pt-links a')).to_have_count(0)
@@ -339,6 +372,9 @@ def check_patterns(browser, url, screenshots, width):
     loc('.pt-file').filter(has=loc('a[href$="seranking-errors/"]')).locator('button').click()
     expect(loc('#pt-summary')).to_contain_text('1 before monitoring')
     expect(loc('#pt-guide')).to_contain_text('2026-12-27')
+    expect(loc('#pt-detail')).to_contain_text('before the automatic check began')
+    loc('.pt-file').filter(has=loc('a[href$="ix-ledger/"]')).locator('button').click()
+    expect(loc('#pt-guide')).to_contain_text('2026-12-28')
     expect(loc('#pt-detail')).to_contain_text('before the automatic check began')
     assert not errors,errors
     page.close()

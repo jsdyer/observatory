@@ -71,6 +71,13 @@ For a selected day, find `days[].day` and compare `signals[]` on `kind`, `family
 
 Those four checks began partway through December 27, 2026 UTC. When a single one is selected, the calendar marks earlier dates as before monitoring and leaves them out of the denominator. A replay can predate the automatic check. The local example uses invented dates independent of that rollout.
 
+From December 28, 2026 UTC the calendar also checks four patterns. The directory and clock comparisons cover that date from midnight. The two traffic-share checks begin partway through it. Earlier dates stay outside their denominators even when an original comparison spans multiple dates.
+
+* **Outside the sitemap** needs at least 100 distinct successful record GETs outside one of the three reference sitemaps and zero inside. The volume is distinct unlisted records and the metric is the share of all unlisted records reached, rounded down to a ten-point band. This cannot show which links were followed.
+* **One-tool concentration** counts HTTP requests to one registered tool under one name. The volume is at least 1,000. The metric is that tool’s share of all requests under that name on the same day, at least 80% and rounded down to a ten-point band. This includes files. A path can represent different searches. An unfamiliar tool ID stays a text label.
+* **Sitemap clock** requires at least three consecutive completed passes, as defined for Same stopping point, on one UTC day. The metric is the whole-minute interval from 5 to 720 minutes that fits each gap between starts within 60 seconds. The volume counts passes.
+* **Browser task share** counts requests labelled as browser tasks among all requests attributed to CoolCode checks. Require at least 10,000 such requests and a share of 40% or more, rounded down to a ten-point band. One browser test can make many requests. The share uses the site’s checks as its denominator. Public and owner views use the same request definitions.
+
 Near-continuous activity and paired pauses look back up to 24 hours from the check. The calendar uses the final check at UTC day close. A replay may show a different interval, and a provisional match may have disappeared by then.
 
 Coverage, homepage and page share differences are in percentage points rounded down to ten-point bands. A value of 100 is exact. Directory coverage uses observed distinct records. Cloudflare may weight traffic and miss individual pages or active minutes. These checks use reported crawler names, which can be copied or shared among machines.

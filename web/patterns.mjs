@@ -1,4 +1,4 @@
-import {archive,band,example,families,patterns,timeline,tools} from './pattern-model.mjs'
+import {archive,band,example,families,patterns,timeline,toolLabel,populations} from './pattern-model.mjs'
 
 const $=id=>document.getElementById('pt-'+id)
 const num=n=>n.toLocaleString('en-CA')
@@ -29,6 +29,11 @@ function files(cases,compare) {
   }))
 }
 const countText=s=>{
+  const share=s.metric===100?'100%':s.metric+'% to under '+(s.metric+10)+'%'
+  if (s.kind==='outside')return num(s.volume)+' of '+num(populations[s.tool][1])+' unlisted records reached. No listed records observed.'
+  if (s.kind==='focus')return num(s.volume)+' HTTP requests to this tool made up '+share+' of the requests under this name.'
+  if (s.kind==='clock')return num(s.volume)+' sitemap passes. Starts were about '+num(s.metric)+' minutes apart (±1 minute).'
+  if (s.kind==='self')return num(s.volume)+' browser task requests made up '+share+' of requests labelled as '+s.family+'.'
   if (s.kind==='rhythm')return num(s.volume)+' different minutes with rules checks. The median gap was '+num(s.metric)+' minutes.'
   if (s.kind==='boundary')return num(s.volume)+' distinct stocking records. Manitoba’s coverage exceeded Ontario’s by '+band(s.metric)+'.'
   if (s.kind==='sitemap')return num(s.volume)+' distinct records. Coverage inside the sitemap exceeded coverage outside by '+band(s.metric)+'.'
@@ -68,7 +73,7 @@ export function mountPatterns() {
     if(!signals.length)detail.append(el('p',demo?'No example matches this selection.':'No published match for this selection. A crawler may still have visited.'))
     for(const s of signals) {
       const card=el('article',null,'pt-detail')
-      const label=patterns[s.kind].title+' · '+(tools[s.tool]||(s.kind==='rhythm'?'robots.txt':'Sitewide'))
+      const label=patterns[s.kind].title+' · '+toolLabel(s)
       card.append(el('div',label,'eyebrow'),el('h4',s.family+(s.other?' and '+s.other:'')),el('p',countText(s)))
       const recur=el('div',null,'pt-recur')
       if(s.dates.length===1)recur.append(el('span','Only match for this combination in view.'))
@@ -82,6 +87,12 @@ export function mountPatterns() {
         }
       }
       card.append(recur)
+      const file=!demo && published?.cases.find(f=>f.kind===s.kind)
+      if(file){
+        const replay=el('a','Replay the original case · '+file.title+' →','pt-replay')
+        replay.href=file.href
+        card.append(replay)
+      }
       detail.append(card)
     }
     if(signals.length)detail.append(el('p','A repeat means the same pattern and reported name or pair occurred again in this window. For checks on a single tool, the tool must match too. Dates use month/day.','note'))
@@ -98,7 +109,7 @@ export function mountPatterns() {
     $('guide').hidden=!definition
     $('guide').textContent=definition?.rule||''
     if(!demo && definition?.from && rows[0].day<=definition.from)
-      $('guide').textContent+=' This check began partway through '+definition.from+' UTC.'
+      $('guide').textContent+=' This check began '+(definition.partialStart?'partway through ':'on ')+definition.from+' UTC.'
     $('summary').textContent=rows[0].day+' to '+end.value+' UTC · '+
       (available?'Matches on '+hits+' of '+plural(available,demo?'example date':'published date'):'No published checks for this selection')+
       (early?' · '+early+' before monitoring':'')+(missing?' · '+missing+' missing':'')
