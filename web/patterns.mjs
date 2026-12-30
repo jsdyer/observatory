@@ -1,4 +1,6 @@
 import {archive,band,example,families,patterns,timeline,toolLabel,populations} from './pattern-model.mjs'
+import {caseArchive} from './http-case-model.mjs'
+import {casePicker} from './http-case-picker.mjs'
 
 const $=id=>document.getElementById('pt-'+id)
 const num=n=>n.toLocaleString('en-CA')
@@ -19,6 +21,7 @@ function button(text,action) {
 }
 function files(cases,compare) {
   $('files').hidden=!cases.length
+  $('originals').hidden=!cases.length
   $('links').replaceChildren(...cases.map(file=>{
     const card=el('div',null,'pt-file'), a=el('a')
     a.href=file.href
@@ -50,6 +53,39 @@ const countText=s=>{
 export function mountPatterns() {
   const kind=$('kind'), family=$('family'), end=$('end'), dates=$('days')
   let published=null, days=[], rows=[], demo=false
+  // This archive and the reviewed case calendar can be released independently.
+  const http=casePicker($('http-picker'),(item,caption)=>{
+    const link=el('a','Open this case in Robot Watch →')
+    link.href='/robotwatch/cases/'+item.id+'/'
+    caption.append(link)
+  })
+  let released=null
+  const retry=$('http-retry'), message=$('http-status')
+  async function refreshHttp() {
+    retry.disabled=true
+    message.textContent='Reading public HTTP cases…'
+    const controller=new AbortController()
+    const timer=setTimeout(()=>controller.abort(),10000)
+    try {
+      const res=await fetch('/robotwatch/data/http-cases.json',{credentials:'omit',redirect:'error',
+        referrerPolicy:'no-referrer',signal:controller.signal})
+      if (!res.ok) throw Error()
+      const incoming=caseArchive(await res.json())
+      const ids=new Set(incoming.map(item=>item.id))
+      if (released?.some(item=>!ids.has(item.id))) throw Error()
+      if (!demo) http.update(incoming)
+      released=incoming
+      message.textContent=incoming.length?'':'Waiting for the first public HTTP case.'
+    } catch {
+      message.textContent=released?.length?'Could not update HTTP cases. Keeping the previous release.':
+        'The HTTP case archive is unavailable. Try again or explore the pattern calendar below.'
+    } finally {
+      clearTimeout(timer)
+      retry.disabled=false
+      retry.hidden=false
+      retry.textContent=released?'Check for new cases':'Retry HTTP cases'
+    }
+  }
   kind.add(new Option('All patterns',''))
   for (const [key,p] of Object.entries(patterns)) {
     kind.add(new Option(p.title,key))
@@ -142,7 +178,12 @@ export function mountPatterns() {
     render()
   }
   function display(isDemo) {
+    const wasDemo=demo
     demo=isDemo
+    $('http').hidden=demo
+    $('jumps').hidden=demo
+    if (demo) http.clear()
+    else if (wasDemo && released) http.update(released)
     days=demo?example():published?.days||[]
     files(demo?[]:published?.cases||[],days.length?matchKind=>{
       kind.value=matchKind
@@ -199,9 +240,16 @@ export function mountPatterns() {
     target.focus({preventScroll:true})
     $('status').scrollIntoView({block:'start'})
   }
+  $('originals').onclick=()=>{
+    const heading=$('files').querySelector('h3')
+    heading.focus({preventScroll:true})
+    heading.scrollIntoView({block:'start'})
+  }
   kind.onchange=listNames
   family.onchange=end.onchange=render
   $('retry').onclick=refresh
   $('demo').onclick=()=>display(!demo)
+  retry.onclick=refreshHttp
+  refreshHttp()
   refresh()
 }

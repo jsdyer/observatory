@@ -244,6 +244,17 @@ def check_patterns(browser, url, screenshots, width):
     page.on('pageerror',lambda e:errors.append(str(e)))
     feed='**/robotwatch/data/patterns.json'
     packet=dict(version=1,days=[],cases=[])
+    item=dict(id='2032-01-13-http-shapbot',day='2032-01-13',family='ShapBot',sampled=True,partial=False,
+              requests=4000,missing=1200,redirects=40,peak=1800,bins=[1000,3000]+[0]*94,
+              gap=dict(unique=190,paired=45),top=None,reasons=['gap','missing'])
+    http=dict(version=1,cases=[item,dict(item, id='2032-01-13-http-googlebot',family='Googlebot',
+              gap=None,missing=0,peak=2500,reasons=['burst'])])
+    case_requests=[]
+    def serve_http(route):
+        case_requests.append(route.request.url)
+        assert not route.request.header_value('Referer')
+        route.fulfill(json=http)
+    page.route('**/robotwatch/data/http-cases.json',serve_http)
     requests=[]
     def serve(route):
         requests.append(route.request.url)
@@ -254,7 +265,7 @@ def check_patterns(browser, url, screenshots, width):
     page.clock.set_fixed_time(datetime(2032,1,15,12,tzinfo=timezone.utc))
     page.goto(url+'#robots')
     expect(page.locator('#robots')).to_be_visible()
-    assert not requests
+    assert not requests and not case_requests
     if width<=825:
         page.select_option('#chapter','#patterns')
     else:
@@ -262,7 +273,26 @@ def check_patterns(browser, url, screenshots, width):
     loc=page.locator
     expect(loc('#pt-status')).to_contain_text('first released')
     expect(loc('#pt-links a')).to_have_count(0)
+    expect(loc('#pt-http figure.http-case')).to_be_visible()
+    expect(loc('.http-caption a')).to_have_attribute('href','/robotwatch/cases/2032-01-13-http-shapbot/')
+    expect(loc('.hc-result')).to_have_text('/salmonlines/12345-67/')
+    loc('#pt-http').get_by_role('button',name='After redirect').press('Enter')
+    expect(loc('.hc-result')).to_have_text('/salmonlines/series/12345-67/')
+    loc('.hc-time').press('Home')
+    expect(loc('.hc-reading')).to_contain_text('1,000 requests')
+    loc('#pt-http').get_by_role('button',name='Jump to peak').click()
+    expect(loc('.hc-time')).to_have_value('1')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    loc('#pt-http').screenshot(path=screenshots/f'http-cases-{width}.png')
+    page.select_option('#http-family','Googlebot')
+    expect(loc('#http-choice')).to_have_value('2032-01-13-http-googlebot')
+    page.select_option('#http-trigger','gap')
+    expect(loc('#http-family')).to_have_value('')
+    expect(loc('#http-choice')).to_have_value('2032-01-13-http-shapbot')
+    assert len(case_requests)==1
     page.click('#pt-demo')
+    expect(loc('#pt-http')).to_be_hidden()
+    expect(loc('#pt-http a[href^="/robotwatch/cases/"]')).to_have_count(0)
     expect(loc('#pt-banner')).to_be_visible()
     expect(loc('#pt-days button')).to_have_count(14)
     page.click('#pt-days .pt-missing')
@@ -286,6 +316,12 @@ def check_patterns(browser, url, screenshots, width):
         expect(loc('#pt-detail a')).to_have_count(0)
     assert len(requests)==1
     page.click('#pt-demo')
+    expect(loc('#pt-http figure.http-case')).to_be_visible()
+    http['cases'].append(dict(item,day='2032-01-14',id='2032-01-14-http-shapbot'))
+    page.click('#pt-http-retry')
+    expect(loc('#pt-http-status')).to_contain_text('Keeping')
+    expect(loc('#http-choice option')).to_have_count(2)
+    expect(loc('#pt-http a[href*="2032-01-14"]')).to_have_count(0)
     expect(loc('#pt-board')).to_be_hidden()
     expect(loc('#pt-detail')).to_be_empty()
     # Each reviewed ID allows one link. Arbitrary destinations and case contents stay out.
@@ -364,6 +400,11 @@ def check_patterns(browser, url, screenshots, width):
     expect(loc('#pt-status')).to_contain_text('Keeping')
     expect(loc('#pt-links a')).to_have_count(12)
     page.reload()
+    expect(loc('#pt-http-status')).to_contain_text('unavailable')
+    expect(loc('#pt-http figure')).to_have_count(0)
+    http['cases']=[]
+    page.click('#pt-http-retry')
+    expect(loc('#pt-http-status')).to_contain_text('first public HTTP case')
     expect(loc('#pt-status')).to_contain_text('unavailable')
     expect(loc('#pt-links a')).to_have_count(0)
     packet['cases'].pop()

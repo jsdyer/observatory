@@ -49,6 +49,14 @@ python3 tests/browser_smoke.py
 
 The embedded command uses `--radar-input data --output data/observatory` from the Radar Scope checkout. After publishing, compare the UTC timestamps in the public daily index and latest file. Add new fields only from reviewed public aggregates with bounds, coverage notes, null handling and offline tests. Preserve the meaning of earlier versions.
 
+## Automatic HTTP cases
+
+The [case viewer](https://coolcode.ca/observatory/#patterns) uses the [public Robot Watch case archive](https://coolcode.ca/robotwatch/data/http-cases.json). Each permanent file covers one reported crawler name and one UTC date. A date becomes eligible 24 hours after it closes. The viewer checks the release date, recognised name, case ID, counts and triggers before drawing or linking a file. If an update fails validation or drops a file, the last successful reading in the tab remains visible.
+
+One qualifying result is enough. The volume checks use at least 2,000 requests in five consecutive minutes, 50,000 requests in a day, 1,000 responses with status 404, 5,000 redirects or 5,000 requests for a single tool. Requests include files. Sampling can affect the totals. The chart uses fixed quarter hours, so the tallest bar may cover a different interval than the busiest five minutes. Hidden or unavailable values remain gaps. The rate control on dates without a usable chart uses hypothetical rates.
+
+From December 30, 2026 the address check looks for at least 100 distinct Salmon Lines record IDs from that day’s reference sitemap with a 404 at a path missing `/series/`. The overlap counts how many of those IDs also had a GET returning 200 or 304 at the listed path under the same name that UTC day. Neither the order of requests nor a shared sender can be inferred. The redirect experiment uses a made-up ID and resolves the link in memory. It demonstrates one possible explanation without fetching any record.
+
 ## Recurring crawler patterns
 
 The [case calendar](https://coolcode.ca/observatory/#patterns) reads [Robot Watch’s delayed archive](https://coolcode.ca/robotwatch/data/patterns.json) directly when opened. It is independent of the Radar Scope snapshot date and schedule. Robot Watch stores released dates in Git. A closed UTC day waits another 24 hours before release. Reviewed case links require an approved ID in the feed, its matching final observation date and the same delay. The Observatory ignores the case payload and uses its own approved link text and local destinations. The calendar works even if no case has been published.

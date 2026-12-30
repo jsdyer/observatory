@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="./reading.css">
   <link rel="stylesheet" href="./experiments.css">
   <link rel="stylesheet" href="./patterns.css">
+  <link rel="stylesheet" href="./http-case-picker.css">
+  <link rel="stylesheet" href="./http-case.css">
   <script type="module" src="./app.mjs?v=clock"></script>
   {{VISIT_COUNTER}}
 <link rel="stylesheet" href="./behaviour.css">
@@ -202,11 +204,30 @@
         <section id="patterns" hidden aria-labelledby="pt-title">
           <div class="eyebrow">12 / Crawler case files · Delayed results</div>
           <h2 id="pt-title">Did it happen again?</h2>
-          <p class="lead">Can you spot a crawler on a schedule? When do our own tests drive traffic? Explore the original cases or compare daily matches.</p>
+          <p class="lead">What made a crawler stand out? Explore a single day of requests or follow a pattern across two weeks.</p>
+          <div id="pt-jumps">
+            <button type="button" id="pt-originals" hidden>Reviewed cases ↓</button>
+            <button type="button" id="pt-jump">Pattern calendar ↓</button>
+          </div>
+          <div id="pt-http">
+            <h3>Automatic HTTP case files</h3>
+            <p class="note">Robot Watch opens a case when a reported name crosses a threshold in one UTC day. Counts include requests for files and missing pages. A name can be copied. Results wait at least 24 hours after the day closes.</p>
+            <p class="note" id="pt-http-status" role="status">Cases load from the public Robot Watch archive when you open this chapter.</p>
+            <div id="pt-http-picker" hidden></div>
+            <div class="pt-http-actions">
+              <button id="pt-http-retry" type="button" hidden>Check for new cases</button>
+              <a href="/robotwatch/data/http-cases.json">Public HTTP cases · JSON</a>
+            </div>
+            <details>
+              <summary>What opens a case?</summary>
+              <p>One reported name can trigger several checks. We combine them into one case per UTC day. Look for at least 2,000 requests in five minutes, 50,000 in a day, 1,000 responses with HTTP 404, 5,000 redirects or 5,000 requests to one tool.</p>
+              <p>We also check for at least 100 distinct Salmon Lines records that returned 404 at addresses missing <code>/series/</code>. Each record must appear in the December 30, 2026 sitemap. This check starts on that date. Try the link experiment in a matching case to explore how a slash can change the address.</p>
+              <p>Small counts stay private. A quiet interval may reflect incomplete data. Activity under a shared name cannot establish who sent the requests or why.</p>
+            </details>
+          </div>
           <div id="pt-files" hidden>
-            <h3>Inside the case files</h3>
+            <h3 tabindex="-1">Reviewed case files</h3>
             <p class="note">Open a case to replay its original observations in Robot Watch. Choose Compare to find dates when any name matched that rule. A case can span a different interval from the daily check.</p>
-            <button type="button" id="pt-jump">Jump to the calendar ↓</button>
             <div id="pt-links"></div>
           </div>
           <div class="pt-sky">
