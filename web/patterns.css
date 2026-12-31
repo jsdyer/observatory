@@ -63,3 +63,7 @@
 #pt-files h3{scroll-margin:1.25rem}
 .pt-http-actions{margin:.85rem 0;font-size:.93rem}
 @media print{#pt-jumps,#pt-http-retry{display:none}}
+#pt-distributed{border-block-start:1px solid var(--line);margin:1.3rem 0 2rem}
+#pt-distributed-status:empty{display:none}
+#pt-distributed-retry{background:#e3efe9;color:#105343;font-size:.93rem;margin:0}
+#pt-distributed-chart label{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}

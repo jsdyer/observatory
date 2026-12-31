@@ -7,7 +7,14 @@ A public field notebook about running CoolCode. Explore the work behind one requ
 <!-- coolcode:guide -->
 At 5 am in Toronto on Christmas Eve 2026, Canadian web traffic was at 34.9% of its weekly peak and the UK was at 78.2% of its own. Select 10 pm to see the lead reverse. Drag the clock through the day or follow the selected hour to the weekly chart. Each country has its own scale.
 Choose Crawler case files to see which patterns returned across 14 UTC days. Select a day to inspect the reported names and follow a published case to its interactive replay.
+Compare distributed opens by tool or UTC hour to see why CoolCode set them aside when measuring growth.
 <!-- /coolcode:guide -->
+
+## Distributed tool opens
+
+In [Crawler case files](https://coolcode.ca/observatory/#patterns), choose a case date and compare the flagged opens by tool or UTC hour. The [distributed case archive](https://coolcode.ca/robotwatch/data/distributed-cases.json) updates with Robot Watch’s six-hour import. Choose **Check for distributed opens** to try again. Older cases stay available. A network can serve many readers, and missing interaction reports or a shared link could produce this pattern. The [method](ARCHIVE.md#distributed-tool-opens) explains the counts.
+
+For schema changes, update the [Robot Watch importer](https://github.com/jsdyer/robotwatch/blob/main/scripts/distributed_cases.py) and keep `web/distributed-case.mjs` and its CSS identical across Robot Watch, Observatory and Admin. Test the delayed all-or-nothing validation and the case link using the commands below. Publish by pushing main and compare the first released date with the permanent Robot Watch page. This view uses the static public file and needs no new schedule or credentials.
 
 ## Christmas Eve traffic clock
 

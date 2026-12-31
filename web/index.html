@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./patterns.css">
   <link rel="stylesheet" href="./http-case-picker.css">
   <link rel="stylesheet" href="./http-case.css">
+  <link rel="stylesheet" href="./distributed-case.css">
   <script type="module" src="./app.mjs?v=clock"></script>
   {{VISIT_COUNTER}}
 <link rel="stylesheet" href="./behaviour.css">
@@ -224,6 +225,18 @@
               <p>We also check for at least 100 distinct Salmon Lines records that returned 404 at addresses missing <code>/series/</code>. Each record must appear in the December 30, 2026 sitemap. This check starts on that date. Try the link experiment in a matching case to explore how a slash can change the address.</p>
               <p>Small counts stay private. A quiet interval may reflect incomplete data. Activity under a shared name cannot establish who sent the requests or why.</p>
             </details>
+          </div>
+          <div id="pt-distributed">
+            <h3>How can a slow crawl look like an audience?</h3>
+            <p class="note">CoolCode sets aside some tool opens that pass its quick burst check. Over a longer period several tools can get similar browser reports across many networks, with little sign of interaction. Shared links and incomplete tracking can also cause this pattern.</p>
+            <p class="note" id="pt-distributed-status" role="status">Reading delayed tool opens…</p>
+            <div id="pt-distributed-chart"></div>
+            <div class="pt-http-actions">
+              <button id="pt-distributed-retry" type="button">Check for distributed opens</button>
+              <a href="/robotwatch/#distributed-method">What qualifies?</a>
+              <a href="/robotwatch/data/distributed-cases.json">Released cases · JSON</a>
+            </div>
+            <p class="note">One case combines the flagged opens on a UTC day. A network can serve many people. Robot Watch waits at least 24 hours after the day closes and withholds small groups. HTTP file requests and these browser opens have different units.</p>
           </div>
           <div id="pt-files" hidden>
             <h3 tabindex="-1">Reviewed case files</h3>

@@ -255,6 +255,13 @@ def check_patterns(browser, url, screenshots, width):
         assert not route.request.header_value('Referer')
         route.fulfill(json=http)
     page.route('**/robotwatch/data/http-cases.json',serve_http)
+    opens=dict(version=1,cases=[dict(day='2032-01-13',opens=125,networks=70,
+        tools=[dict(tool='demo-one',opens=60),dict(tool='demo-two',opens=45),dict(tool='demo-three',opens=20)],
+        bins=[0]*8+[70,40,None]+[0]*13)])
+    def serve_opens(route):
+        assert not route.request.header_value('Referer')
+        route.fulfill(json=opens)
+    page.route('**/robotwatch/data/distributed-cases.json',serve_opens)
     requests=[]
     def serve(route):
         requests.append(route.request.url)
@@ -273,6 +280,18 @@ def check_patterns(browser, url, screenshots, width):
     loc=page.locator
     expect(loc('#pt-status')).to_contain_text('first released')
     expect(loc('#pt-links a')).to_have_count(0)
+    wave=loc('#pt-distributed')
+    expect(wave).to_contain_text('125 flagged opens across 70 networks')
+    expect(wave).to_contain_text('demo-one')
+    expect(wave.locator('#pt-distributed-chart a')).to_have_attribute('href','/robotwatch/cases/2032-01-13-distributed-opens/')
+    wave.get_by_role('button',name='By hour').click()
+    expect(wave).to_contain_text('08:00')
+    expect(wave).to_contain_text('15 opens withheld')
+    opens['cases'][0]['day']='2032-01-14'
+    page.click('#pt-distributed-retry')
+    expect(loc('#pt-distributed-status')).to_contain_text('Keeping')
+    expect(wave.locator('a[href*="2032-01-14"]')).to_have_count(0)
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     expect(loc('#pt-http figure.http-case')).to_be_visible()
     expect(loc('.http-caption a')).to_have_attribute('href','/robotwatch/cases/2032-01-13-http-shapbot/')
     expect(loc('.hc-result')).to_have_text('/salmonlines/12345-67/')
@@ -292,6 +311,7 @@ def check_patterns(browser, url, screenshots, width):
     assert len(case_requests)==1
     page.click('#pt-demo')
     expect(loc('#pt-http')).to_be_hidden()
+    expect(wave).to_be_hidden()
     expect(loc('#pt-http a[href^="/robotwatch/cases/"]')).to_have_count(0)
     expect(loc('#pt-banner')).to_be_visible()
     expect(loc('#pt-days button')).to_have_count(14)

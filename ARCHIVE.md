@@ -89,3 +89,9 @@ From December 28, 2026 UTC the calendar also checks four patterns. The directory
 Near-continuous activity and paired pauses look back up to 24 hours from the check. The calendar uses the final check at UTC day close. A replay may show a different interval, and a provisional match may have disappeared by then.
 
 Coverage, homepage and page share differences are in percentage points rounded down to ten-point bands. A value of 100 is exact. Directory coverage uses observed distinct records. Cloudflare may weight traffic and miss individual pages or active minutes. These checks use reported crawler names, which can be copied or shared among machines.
+
+## Distributed tool opens
+
+The [case chapter](https://coolcode.ca/observatory/#patterns) reads only the [released browser summaries](https://coolcode.ca/robotwatch/data/distributed-cases.json) in this section. The [longer check](https://coolcode.ca/robotwatch/#distributed-method) looks for at least 60 opens over at least 20 minutes across 30 or more networks and several tools sharing a reported browser family. Recorded interactions protect nearby activity. This check changes the growth estimate while leaving the original totals intact. HTTP traffic counts individual requests, including assets, so those totals cannot be added to these opens.
+
+One case combines qualifying reports by UTC day. At least 24 hours must pass after the UTC day closes before the public archive can accept a release. The chart lists counts by tool or hour. Small groups and any extra counts needed to prevent their reconstruction by subtraction are withheld. Zero intervals are omitted. The static viewer checks the release date and shape and retains its last successful copy if a refresh fails or changes earlier records. The fictional calendar hides this viewer.

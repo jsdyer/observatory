@@ -1,5 +1,6 @@
 import {archive,band,example,families,patterns,timeline,toolLabel,populations} from './pattern-model.mjs'
 import {caseArchive} from './http-case-model.mjs'
+import {caseViewer, releasedCases} from './distributed-case.mjs'
 import {casePicker} from './http-case-picker.mjs'
 
 const $=id=>document.getElementById('pt-'+id)
@@ -59,6 +60,36 @@ export function mountPatterns() {
     link.href='/robotwatch/cases/'+item.id+'/'
     caption.append(link)
   })
+  // Fetch once from Robot Watch's static archive. There are no calls to the live counter.
+  let distributed=[]
+  const refreshOpens=$('distributed-retry'), openStatus=$('distributed-status')
+  async function refreshDistributed() {
+    refreshOpens.disabled=true
+    const controller=new AbortController()
+    const timer=setTimeout(()=>controller.abort(),10000)
+    try {
+      const response=await fetch('/robotwatch/data/distributed-cases.json',{
+        credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal
+      })
+      if(!response.ok)throw Error()
+      const incoming=releasedCases(await response.json())
+      const dates=new Map(incoming.map(row=>[row.day,JSON.stringify(row)]))
+      if(distributed.some(row=>dates.get(row.day)!==JSON.stringify(row)))throw Error()
+      distributed=incoming
+      openStatus.textContent=incoming.length?'':'No distributed open cases have been released yet.'
+      if(incoming.length)caseViewer($('distributed-chart'),incoming,(row,caption)=>{
+        const link=el('a','Open this growth case in Robot Watch →')
+        link.href='/robotwatch/cases/'+row.day+'-distributed-opens/'
+        caption.append(link)
+      })
+    } catch {
+      openStatus.textContent=distributed.length?'Update failed. Keeping the previous released cases.':
+        'The distributed opens archive is unavailable. You can still explore the other cases.'
+    } finally {
+      clearTimeout(timer)
+      refreshOpens.disabled=false
+    }
+  }
   let released=null
   const retry=$('http-retry'), message=$('http-status')
   async function refreshHttp() {
@@ -181,6 +212,7 @@ export function mountPatterns() {
     const wasDemo=demo
     demo=isDemo
     $('http').hidden=demo
+    $('distributed').hidden=demo
     $('jumps').hidden=demo
     if (demo) http.clear()
     else if (wasDemo && released) http.update(released)
@@ -249,6 +281,8 @@ export function mountPatterns() {
   family.onchange=end.onchange=render
   $('retry').onclick=refresh
   $('demo').onclick=()=>display(!demo)
+  refreshOpens.onclick=refreshDistributed
+  refreshDistributed()
   retry.onclick=refreshHttp
   refreshHttp()
   refresh()
